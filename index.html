@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Rip Vault — demo card pack prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%237c5cff'/%3E%3Cpath d='M16 5l9 11-9 11-9-11z' fill='none' stroke='white' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#0b1020;--panel:#141b34;--panel2:#1b2447;--line:#2a3566;--text:#e8ecff;--muted:#8d97c2;--accent:#7c5cff;--accent2:#22d3ee;--gold:#fbbf24;--danger:#f87171;--ok:#4ade80;
+--r-common:#9aa7b8;--r-uncommon:#4ade80;--r-rare:#38bdf8;--r-epic:#c084fc;--r-legendary:#fbbf24;
+--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+body{overflow-x:hidden}
+body{padding-top:var(--bh,30px);padding-bottom:calc(76px + var(--sab));min-height:100vh;
+background:radial-gradient(900px 500px at 80% -10%,#2a1a6b55,transparent),radial-gradient(700px 400px at -10% 10%,#0e5a6a44,transparent),var(--bg)}
+h1,h2,h3{margin:0 0 .4em;line-height:1.15}
+a{color:var(--accent2)}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;width:100%;background:#0e1430;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+input[type=range]{padding:0;min-height:32px}
+input[type=checkbox]{width:auto;min-height:0}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-weight:600;text-decoration:none;color:var(--text)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:linear-gradient(135deg,var(--accent),#5b8cff);border-color:transparent}
+.btn.gold{background:linear-gradient(135deg,#f59e0b,#fbbf24);color:#2a1a00;border-color:transparent}
+.btn.danger{background:#3a1620;border-color:#7f2a3c;color:#fecaca}
+.btn.sm{min-height:36px;padding:0 12px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.muted{color:var(--muted)}.small{font-size:13px}
+#demo-banner{position:fixed;top:0;left:0;right:0;z-index:10000;padding:calc(5px + var(--sat)) 10px 5px;background:repeating-linear-gradient(135deg,#b45309,#b45309 14px,#92400e 14px,#92400e 28px);color:#fff;text-align:center;font-weight:700;font-size:13px;letter-spacing:.02em}
+header.top{position:sticky;top:var(--bh,30px);z-index:50;display:flex;align-items:center;gap:14px;padding:10px 14px;background:#0b1020ee;backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:19px;letter-spacing:.01em;color:var(--text);text-decoration:none}
+.logo svg{width:30px;height:30px}
+nav.desk{display:none;gap:4px;margin-left:12px;flex:1}
+nav.desk a{padding:8px 14px;border-radius:10px;color:var(--muted);text-decoration:none;font-weight:600}
+nav.desk a.on{background:var(--panel2);color:var(--text)}
+.bal{margin-left:auto;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-weight:700;cursor:pointer}
+nav.bottom{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);background:#0b1020f2;backdrop-filter:blur(10px);border-top:1px solid var(--line);padding-bottom:var(--sab)}
+nav.bottom a{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;color:var(--muted);text-decoration:none;font-size:11px;font-weight:600}
+nav.bottom a svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.bottom a.on{color:var(--accent2)}
+main{max-width:1100px;margin:0 auto;padding:16px 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.hero{padding:18px;border-radius:18px;margin-bottom:16px;background:linear-gradient(135deg,#231a5c,#10345a);border:1px solid var(--line)}
+.hero p{margin:0;color:#c9d2ff}
+.grid{display:grid;gap:14px}
+.tiers{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.tier{display:flex;flex-direction:column;gap:10px;position:relative;overflow:hidden}
+.tier .top{display:flex;gap:12px;align-items:center}
+.tier .pk{width:78px;flex:none;filter:drop-shadow(0 6px 12px #0008)}
+.tier h3{font-size:20px}
+.tier>.row:last-child{margin-top:auto}
+.coin{display:inline-block;width:.95em;height:.95em;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#fbbf24 55%,#b45309);box-shadow:0 0 0 1px #7c4a03 inset;vertical-align:-.12em}
+.amt{display:inline-flex;align-items:center;gap:.28em;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 6px;border-bottom:1px solid #222c58}
+th{color:var(--muted);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.chip{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;background:#222c58;color:var(--text)}
+.chip.sample{background:#3b2f10;color:#fcd34d}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tabs button{white-space:nowrap}
+.tabs .on{background:var(--accent);border-color:transparent}
+.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tcard{--rc:var(--r-common);position:relative;border-radius:14px;padding:7px;background:linear-gradient(160deg,#1f2a55,#121a3a);border:2px solid var(--rc);display:flex;flex-direction:column;gap:5px;aspect-ratio:5/7.4;overflow:hidden}
+.tcard.r-uncommon{--rc:var(--r-uncommon)}.tcard.r-rare{--rc:var(--r-rare)}.tcard.r-epic{--rc:var(--r-epic)}.tcard.r-legendary{--rc:var(--r-legendary)}
+.tcard.r-rare{box-shadow:0 0 14px -2px var(--rc)}.tcard.r-epic{box-shadow:0 0 20px 0 var(--rc)}.tcard.r-legendary{box-shadow:0 0 26px 2px var(--rc)}
+.tcard.r-legendary::after,.tcard.r-epic::after{content:"";position:absolute;inset:0;background:linear-gradient(115deg,transparent 30%,#ffffff33 48%,transparent 66%);background-size:250% 100%;animation:sheen 3.2s linear infinite;pointer-events:none}
+@keyframes sheen{from{background-position:150% 0}to{background-position:-100% 0}}
+.tc-top{display:flex;justify-content:space-between;gap:4px;font-size:12px;font-weight:800;line-height:1.15}
+.tc-name{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.tc-art{flex:1;border-radius:8px;overflow:hidden;min-height:0;background:#0003;border:1px solid #ffffff22}
+.tc-art svg,.tc-art img{width:100%;height:100%;display:block;object-fit:cover}
+.tc-foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:700}
+.tc-grade{background:#ffffff1c;border-radius:6px;padding:1px 6px}
+.tc-rar{color:var(--rc);text-transform:uppercase;letter-spacing:.05em}
+.invitem{display:flex;flex-direction:column;gap:8px}
+.invitem .tcard{width:100%}
+.stack{display:flex;flex-direction:column;gap:10px}
+.feed-item{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid #222c58}
+.feed-item .t{flex:1;min-width:0}
+.feed-item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.two{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.two>*{min-width:0}
+#txlist .feed-item .t b{white-space:normal}
+.bigbal{font-size:40px;font-weight:800}
+.modal-back{position:fixed;inset:0;z-index:9400;background:#030612cc;display:flex;align-items:flex-end;justify-content:center;padding-top:calc(var(--bh,30px) + 10px)}
+.modal{width:100%;max-width:640px;max-height:100%;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:16px 16px calc(18px + var(--sab));animation:rise .22s ease-out}
+.modal.wide{max-width:860px}
+@keyframes rise{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.odds-wrap{max-height:36vh;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:0 8px}
+.bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:#0e1430;margin:8px 0}
+.bar i{display:block;height:100%}
+.stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stat div{background:#0e1430;border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.stat b{display:block;font-size:17px}.stat span{font-size:11px;color:var(--muted)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--bh,30px) + 8px);z-index:20000;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;width:92%}
+.toast{background:#e8ecff;color:#0b1020;padding:10px 16px;border-radius:12px;font-weight:700;box-shadow:0 6px 24px #0008;animation:rise .2s}
+.toast.err{background:#fecaca}
+.warn{background:#3b2a0a;border:1px solid #92610a;color:#fde68a;border-radius:12px;padding:10px 12px;font-size:14px}
+.gate{position:fixed;inset:0;z-index:9500;background:radial-gradient(800px 500px at 50% 0,#2a1a6b,#080c1c);display:flex;align-items:center;justify-content:center;padding:20px;padding-top:60px;text-align:center}
+.gate .box{max-width:420px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px}
+.gate .age{font-size:54px;font-weight:900;color:var(--gold)}
+#reveal{position:fixed;inset:0;z-index:9200;display:none;flex-direction:column;align-items:center;justify-content:center;padding:calc(var(--bh,30px) + 14px) 16px calc(16px + var(--sab));background:radial-gradient(700px 500px at 50% 40%,var(--glow,#2a1a6b),#05081a 70%);overflow:auto}
+#reveal.open{display:flex}
+#reveal .rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,#ffffff00 0 10deg,var(--rc,#fff) 10deg 12deg);opacity:0;animation:spin 18s linear infinite;mask-image:radial-gradient(circle,#000 0,transparent 55%);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);pointer-events:none;transition:opacity 1s}
+#reveal.hit .rays{opacity:.35}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rv-pack{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:14px;animation:float 2.2s ease-in-out infinite;z-index:1}
+.rv-pack svg{width:min(52vw,230px);filter:drop-shadow(0 14px 30px #000a)}
+.rv-pack.tear svg{animation:shake .6s ease-in forwards}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes shake{0%{transform:rotate(0)}15%{transform:rotate(-6deg) scale(1.03)}30%{transform:rotate(6deg) scale(1.06)}45%{transform:rotate(-8deg) scale(1.09)}60%{transform:rotate(8deg) scale(1.12)}100%{transform:scale(1.5);opacity:0;filter:brightness(4)}}
+.flipwrap{perspective:1100px;width:min(54vw,230px);aspect-ratio:5/7.4;position:relative;z-index:1}
+.flipper{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.3,1.3,.5,1)}
+.flipwrap.flipped .flipper{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.face.front{transform:rotateY(180deg)}
+.face .tcard{width:100%;height:100%}
+.face.back{border-radius:14px;border:2px solid #5b6bd6;background:radial-gradient(circle at 50% 40%,#3b2d8f,#14174a);display:flex;align-items:center;justify-content:center}
+.face.back svg{width:55%}
+.flipwrap.flipped .tcard{animation:glow 1.6s ease-in-out infinite alternate}
+@keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.18) drop-shadow(0 0 22px var(--rc))}}
+.rv-info{text-align:center;margin-top:14px;z-index:1;opacity:0;transition:opacity .5s}
+.rv-info.show{opacity:1}
+.rv-actions{display:grid;grid-template-columns:1fr;gap:8px;width:min(92vw,420px);margin-top:12px;z-index:1;opacity:0;pointer-events:none;transition:opacity .5s}
+.rv-actions.show{opacity:1;pointer-events:auto}
+#confetti{position:fixed;inset:0;width:100%;height:100%;z-index:9300;pointer-events:none}
+.rv-x{position:absolute;right:12px;top:calc(var(--bh,30px) + 8px);z-index:3}
+@media(max-width:719px){.dsk{display:none}}
+@media(min-width:720px){
+ nav.bottom{display:none}nav.desk{display:flex}body{padding-bottom:30px}
+ .two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .modal-back{align-items:center;padding:20px}.modal{border-radius:20px;max-height:88vh}
+ .rv-actions{grid-template-columns:repeat(3,1fr)}
+ .cards{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important;transition-duration:.01s!important}}
+.addr{white-space:pre-line;font-size:13px;color:var(--muted)}
+.adm-note{background:#3b1220;border:1px solid #7f2a3c;color:#fecaca;border-radius:12px;padding:8px 12px;font-size:13px;margin-bottom:12px}
+.scroll-x{overflow-x:auto}
+.thumb{width:34px;height:46px;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle;border:1px solid #fff3;flex:none}
+.thumb svg,.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.poolrow{display:grid;grid-template-columns:1fr 90px 40px;gap:6px;margin-bottom:6px;align-items:center}
+</style>
+</head>
+<body>
+<div id="demo-banner" role="status"><b>DEMO MODE</b> — no real money<span class="dsk">. Demo coins have no cash value.</span></div>
+<header class="top">
+  <a class="logo" href="#/shop" aria-label="Rip Vault home"><span id="logo"></span>Rip Vault</a>
+  <nav class="desk" id="navdesk"></nav>
+  <div class="bal" id="balchip" data-act="goto-wallet" title="Demo coin balance"></div>
+</header>
+<main id="app"></main>
+<nav class="bottom" id="navbot"></nav>
+<div id="modals"></div>
+<div id="reveal" role="dialog" aria-modal="true" aria-label="Pack reveal"></div>
+<canvas id="confetti"></canvas>
+<div id="toast" aria-live="polite"></div>
+<div id="gate"></div>
+<script>
+"use strict";
+/* ===================================================================
+   Rip Vault — DEMO prototype. Everything runs in this browser tab.
+   No server, no real money, no payment processor. See README.md.
+   =================================================================== */
+
+/* ---------- tiny helpers ---------- */
+const $=(s,r=document)=>r.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round2=n=>Math.round((+n||0)*100)/100;
+const fmt=n=>round2(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2});
+const coin=n=>`<span class="amt"><i class="coin"></i>${fmt(n)}</span>`;
+const pct=p=>p<=0?'0%':(p<0.0001?'<0.01%':(p*100).toFixed(p<0.1?2:1)+'%');
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+let _gid=0;const gid=()=>'g'+(++_gid);
+/* Randomness: crypto.getRandomValues (browser CSPRNG). NOTE: this is client-side, so it is
+   NOT tamper-proof. A live product must draw on a server. See README "Going live". */
+function rand(){const a=new Uint32Array(2);crypto.getRandomValues(a);return ((a[0]>>>5)*67108864+(a[1]>>>6))/9007199254740992}
+function uid(){const a=new Uint32Array(2);crypto.getRandomValues(a);return a[0].toString(36)+a[1].toString(36)}
+function ago(ts){const s=Math.max(0,(Date.now()-ts)/1000);if(s<60)return 'just now';if(s<3600)return Math.floor(s/60)+'m ago';if(s<86400)return Math.floor(s/3600)+'h ago';return Math.floor(s/86400)+'d ago'}
+function dur(ms){ms=Math.max(0,ms);const s=Math.floor(ms/1000);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return `${h}h ${String(m).padStart(2,'0')}m ${String(x).padStart(2,'0')}s`}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hashStr(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+
+/* ---------- constants ---------- */
+const RARITIES=['common','uncommon','rare','epic','legendary'];
+const RAR={common:{label:'Common',color:'#9aa7b8'},uncommon:{label:'Uncommon',color:'#4ade80'},rare:{label:'Rare',color:'#38bdf8'},epic:{label:'Epic',color:'#c084fc'},legendary:{label:'Legendary',color:'#fbbf24'}};
+const SHAPES={
+ flame:'M50 8C60 28 82 40 78 64C75 82 62 92 50 92C38 92 25 82 22 64C20 50 30 44 34 32C40 40 44 38 50 8Z',
+ drop:'M50 8C50 8 20 46 20 64A30 30 0 0 0 80 64C80 46 50 8 50 8Z',
+ leaf:'M20 82C12 40 40 12 86 14C88 58 62 90 20 82Z',
+ bolt:'M56 6L22 56H46L38 94L78 40H54Z',
+ star:'M50 6L61 38L95 38L67 58L78 92L50 71L22 92L33 58L5 38L39 38Z',
+ moon:'M64 10A40 40 0 1 0 90 66A32 32 0 1 1 64 10Z',
+ crystal:'M50 6L80 36L66 94H34L20 36Z',
+ wave:'M6 58C20 28 34 28 50 58S80 88 94 58V94H6Z'
+};
+const STATUS_LABEL={held:'Holding',ship_requested:'Shipping requested',shipped:'Shipped',sold:'Sold back'};
+const STORE_KEY='ripvault.v1', AGE_KEY='ripvault.age18', ADMIN_KEY='ripvault.admin';
+
+/* ---------- original card art (generated SVG, no third-party artwork) ---------- */
+function cardArt(c){
+ const id=gid(),r=mulberry(hashStr(String(c.id||c.name))),h=c.hue==null?200:c.hue,sh=SHAPES[c.shape]||SHAPES.star;
+ let bokeh='';for(let i=0;i<7;i++){bokeh+=`<circle cx="${(r()*100).toFixed(1)}" cy="${(r()*100).toFixed(1)}" r="${(4+r()*14).toFixed(1)}" fill="hsl(${(h+r()*60-20)|0} 90% 70%)" opacity="${(.08+r()*.18).toFixed(2)}"/>`}
+ const rot=(r()*40-20).toFixed(0);
+ return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(c.name)} artwork"><defs>
+ <linearGradient id="b${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h} 70% 38%)"/><stop offset="1" stop-color="hsl(${(h+50)%360} 75% 14%)"/></linearGradient>
+ <linearGradient id="s${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="hsl(${h} 95% 85%)"/><stop offset="1" stop-color="hsl(${(h+30)%360} 90% 55%)"/></linearGradient></defs>
+ <rect width="100" height="100" fill="url(#b${id})"/>${bokeh}
+ <circle cx="50" cy="52" r="38" fill="none" stroke="hsl(${h} 90% 80%)" stroke-opacity=".35" stroke-width="1.5" stroke-dasharray="3 4"/>
+ <g transform="translate(50 52) rotate(${rot}) scale(.62) translate(-50 -50)"><path d="${sh}" fill="url(#s${id})" stroke="#fff" stroke-opacity=".7" stroke-width="2.5" stroke-linejoin="round"/>
+ <circle cx="40" cy="52" r="4" fill="#0b1020"/><circle cx="60" cy="52" r="4" fill="#0b1020"/><circle cx="41.5" cy="50.5" r="1.3" fill="#fff"/><circle cx="61.5" cy="50.5" r="1.3" fill="#fff"/></g></svg>`;
+}
+function artHTML(c){return (c.photo&&/^data:image\//.test(c.photo))?`<img src="${esc(c.photo)}" alt="${esc(c.name)} photo">`:cardArt(c)}
+function gradeLabel(c){return (c.grader&&!/^(raw|none|—|-)$/i.test(c.grader))?`${c.grader} ${c.grade}`.trim():`Raw ${c.grade||''}`.trim()}
+function cardHTML(c){
+ return `<div class="tcard r-${esc(c.rarity)}"><div class="tc-top"><span class="tc-name">${esc(c.name)}</span><span>${coin(c.value)}</span></div>
+ <div class="tc-art">${artHTML(c)}</div><div class="tc-foot"><span class="tc-grade">${esc(gradeLabel(c))}</span><span class="tc-rar">${esc((RAR[c.rarity]||RAR.common).label)}</span></div></div>`;
+}
+function thumbHTML(c){return `<span class="thumb">${artHTML(c)}</span>`}
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#lg)"/><path d="M16 5l9 11-9 11-9-11z" fill="none" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="2.6" fill="#fff"/></svg>`;
+function packSVG(t){
+ const id=gid(),h=t.hue==null?260:t.hue,n=10,w=100/n;
+ let d='M10 8';for(let i=0;i<n;i++)d+=` l${w/2} 7 l${w/2} -7`;
+ d+=' V152';for(let i=0;i<n;i++)d+=` l${-w/2} 7 l${-w/2} -7`;d+=' Z';
+ return `<svg viewBox="0 0 120 170" role="img" aria-label="${esc(t.name)} pack"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="hsl(${h} 80% 62%)"/><stop offset=".5" stop-color="hsl(${h} 75% 42%)"/><stop offset="1" stop-color="hsl(${(h+40)%360} 80% 22%)"/></linearGradient></defs>
+ <path d="${d}" transform="translate(0 1)" fill="url(#${id})" stroke="#ffffff55" stroke-width="1.5"/>
+ <path d="M30 100L60 50L90 100L60 150Z" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3"/><circle cx="60" cy="100" r="9" fill="#fff" fill-opacity=".85"/>
+ <text x="60" y="40" text-anchor="middle" font-size="15" font-weight="800" fill="#fff" font-family="-apple-system,Helvetica,Arial,sans-serif">${esc((t.name||'').slice(0,12).toUpperCase())}</text></svg>`;
+}
+const BACK_SVG=`<svg viewBox="0 0 32 32"><path d="M16 3l11 13-11 13-11-13z" fill="none" stroke="#9fb0ff" stroke-width="1.6"/><path d="M16 9l6 7-6 7-6-7z" fill="#7c5cff" fill-opacity=".6" stroke="#cdd6ff" stroke-width="1"/></svg>`;
+
+/* ---------- seed data: 41 fictional cards (names invented for this demo) ---------- */
+// [name, grade, grader, rarity, value, stock, hue, shape]
+const SEED_CARDS=[
+['Mossling Pup','NM','Raw','common',0.6,40,120,'leaf'],['Pebble Finch','NM','Raw','common',0.9,40,40,'drop'],['Dew Sprite','NM','Raw','common',1.2,40,190,'drop'],['Tin Beetle','NM','Raw','common',1.5,40,210,'crystal'],
+['Marsh Toad','NM','Raw','common',1.8,40,95,'leaf'],['Fog Hare','NM','Raw','common',2,40,230,'moon'],['Cinder Mouse','NM','Raw','common',2.5,40,15,'flame'],['Lantern Imp','NM','Raw','common',3,40,35,'flame'],
+['Bog Newt','8','CGC','common',3.5,30,140,'wave'],['Reed Heron','NM','Raw','common',4,30,170,'wave'],
+['Gale Fox','8','PSA','uncommon',6,25,200,'bolt'],['Brook Otter','NM','Raw','uncommon',8,25,185,'wave'],['Thorn Stag','9','CGC','uncommon',12,20,110,'leaf'],['Salt Crab','9','PSA','uncommon',15,20,350,'crystal'],
+['Lumen Moth','8.5','BGS','uncommon',20,18,55,'moon'],['Coral Drifter','8','PSA','uncommon',25,16,5,'wave'],['Rustback Boar','9','PSA','uncommon',28,16,25,'star'],['Quartz Lynx','9','PSA','uncommon',38,14,280,'crystal'],
+['Dune Scorpion','9','PSA','uncommon',45,14,45,'bolt'],['Tidal Serpent','9','PSA','rare',60,10,195,'wave'],['Mire Witch','9','PSA','rare',75,10,150,'moon'],['Frost Wyrm','10','CGC','rare',90,8,205,'crystal'],
+['Sunfang Lion','9','BGS','rare',110,8,38,'star'],['Stone Colossus','9.5','BGS','rare',130,8,30,'crystal'],['Volt Panther','10','PSA','rare',160,6,265,'bolt'],['Bright Hydra','10','CGC','rare',190,6,165,'wave'],
+['Ember Drake','10','PSA','rare',220,6,12,'flame'],['Hollow Knight','10','PSA','rare',280,5,250,'moon'],['Cloud Whale','10','PSA','epic',380,5,215,'drop'],['Nova Phoenix','10','PSA','epic',450,4,20,'flame'],
+['Starlit Unicorn','10','CGC','epic',520,4,300,'star'],['Abyss Leviathan','9.5','BGS','epic',620,4,225,'wave'],['Crown Griffin','10','PSA','epic',800,3,48,'star'],['Obsidian Dragon','9','PSA','epic',950,3,330,'flame'],
+['Iron Sovereign','10','PSA','epic',1100,3,220,'crystal'],['Tempest Roc','10','BGS','epic',1300,3,180,'bolt'],['Eclipse Wyrm','10','PSA','legendary',2500,2,270,'moon'],['Celestial Stag','10','BGS','legendary',3500,2,160,'star'],
+['Aurora Titan','10','PSA','legendary',5000,2,145,'crystal'],['Primal Colossus','10','PSA','legendary',8000,1,8,'flame'],['Void Empress','10 Black Label','BGS','legendary',12000,1,285,'moon']
+];
+function seedCards(){return SEED_CARDS.map((r,i)=>({id:'c_seed'+(i+1),name:r[0],grade:r[1],grader:r[2],rarity:r[3],value:r[4],qty:r[5],hue:r[6],shape:r[7],photo:''}))}
+/* Seed pack tiers: pool = cards worth 0.25x..12x the price. Weights are solved so each
+   pack's expected value is ~90% of its price (before sell-back), using weight ~ value^-a. */
+function seedTiers(cards){
+ const defs=[['Pebble',1,200],['Spark',5,30],['Grove',25,140],['Tide',100,195],['Storm',250,265],['Titan',500,320],['Apex',1000,45]];
+ return defs.map(([name,price,hue],i)=>{
+  const pool=cards.filter(c=>c.value>=price*.25&&c.value<=price*12);
+  const ev=a=>{let s=0,w=0;for(const c of pool){const x=Math.pow(c.value,-a);s+=x*c.value;w+=x}return s/w};
+  let lo=-3,hi=9;for(let k=0;k<60;k++){const m=(lo+hi)/2;if(ev(m)>price*.9)lo=m;else hi=m}
+  const a=(lo+hi)/2;let tot=0;pool.forEach(c=>tot+=Math.pow(c.value,-a));
+  return {id:'t_seed'+(i+1),name,price,hue,pool:pool.map(c=>({cardId:c.id,weight:Math.max(.001,Math.round(Math.pow(c.value,-a)/tot*100*1000)/1000)}))};
+ });
+}
+function seedPulls(cards){
+ const who=['NeonKoi','RiftWalker42','PixelPaladin','MossyMango','ChromeOwl','LunarLatte','TurboTurnip','QuietStorm','VaultHunter','SaltyBard'];
+ const pick=n=>cards.find(c=>c.name===n);
+ const rows=[['Void Empress','Apex',2*3600e3],['Primal Colossus','Apex',5*3600e3],['Aurora Titan','Titan',9*3600e3],['Tempest Roc','Titan',3*3600e3],['Ember Drake','Storm',50*60e3],['Nova Phoenix','Storm',26*3600e3],['Frost Wyrm','Tide',14*60e3],
+  ['Quartz Lynx','Grove',8*60e3],['Thorn Stag','Spark',4*60e3],['Reed Heron','Pebble',2*60e3],['Hollow Knight','Tide',31*3600e3],['Celestial Stag','Apex',40*3600e3]];
+ return rows.map((r,i)=>{const c=pick(r[0]);return {id:'p_seed'+i,who:who[i%who.length],name:c.name,grade:c.grade,grader:c.grader,rarity:c.rarity,value:c.value,hue:c.hue,shape:c.shape,cardId:c.id,tier:r[1],at:Date.now()-r[2],sample:true}}).sort((a,b)=>b.at-a.at);
+}
+function defaultState(){
+ const cards=seedCards();
+ return {v:1,balance:100,cards,tiers:seedTiers(cards),inv:[],pulls:seedPulls(cards),
+  tx:[{id:'x_'+uid(),at:Date.now(),type:'bonus',amount:100,label:'Welcome bonus (demo coins)',balanceAfter:100}],
+  address:null,settings:{sellbackPct:80,holdHours:72,restock:true,pin:'1234'}};
+}
+
+/* ---------- state load / save / validate ---------- */
+const num=(v,d=0)=>Number.isFinite(+v)&&v!==''&&v!=null?+v:d;
+const str=(v,n=80)=>String(v==null?'':v).slice(0,n);
+function cleanAddr(a){if(!a||typeof a!=='object')return null;return {name:str(a.name,60),line1:str(a.line1,80),line2:str(a.line2,80),city:str(a.city,50),state:str(a.state,30),zip:str(a.zip,15),country:str(a.country,40)}}
+function cleanCard(c){
+ if(!c||typeof c!=='object'||!String(c.name||'').trim())return null;
+ return {id:str(c.id||('c_'+uid()),40),name:str(c.name,60),grade:str(c.grade,20),grader:str(c.grader,20),
+  rarity:RARITIES.includes(c.rarity)?c.rarity:'common',value:Math.max(0,round2(num(c.value))),qty:Math.max(0,Math.floor(num(c.qty))),
+  hue:clamp(Math.round(num(c.hue,200)),0,360),shape:SHAPES[c.shape]?c.shape:'star',photo:(typeof c.photo==='string'&&/^data:image\/(png|jpe?g|webp|gif);base64,/.test(c.photo))?c.photo:''};
+}
+function normalize(raw){
+ if(!raw||typeof raw!=='object'||!Array.isArray(raw.cards)||!Array.isArray(raw.tiers))throw new Error('This file is not a Rip Vault export (it needs "cards" and "tiers").');
+ const d=defaultState(),s={v:1};
+ const seen=new Set();s.cards=raw.cards.map(cleanCard).filter(c=>c&&!seen.has(c.id)&&seen.add(c.id));
+ const ids=new Set(s.cards.map(c=>c.id));const ts=new Set();
+ s.tiers=raw.tiers.filter(t=>t&&t.name&&num(t.price)>0).map(t=>({id:str(t.id||('t_'+uid()),40),name:str(t.name,24),price:round2(num(t.price)),hue:clamp(Math.round(num(t.hue,260)),0,360),
+  pool:(Array.isArray(t.pool)?t.pool:[]).filter(p=>p&&ids.has(p.cardId)&&num(p.weight)>0).map(p=>({cardId:p.cardId,weight:num(p.weight)}))})).filter(t=>!ts.has(t.id)&&ts.add(t.id));
+ s.balance=Math.max(0,round2(num(raw.balance,0)));
+ s.inv=(Array.isArray(raw.inv)?raw.inv:[]).filter(i=>i&&i.uid&&STATUS_LABEL[i.status]).map(i=>({uid:str(i.uid,40),cardId:str(i.cardId,40),name:str(i.name,60),grade:str(i.grade,20),grader:str(i.grader,20),rarity:RARITIES.includes(i.rarity)?i.rarity:'common',value:round2(num(i.value)),photo:(typeof i.photo==='string'&&/^data:image\//.test(i.photo))?i.photo:'',hue:num(i.hue,200),shape:SHAPES[i.shape]?i.shape:'star',tierId:str(i.tierId,40),tierName:str(i.tierName,24),price:round2(num(i.price)),pulledAt:num(i.pulledAt,Date.now()),status:i.status,heldUntil:num(i.heldUntil,0),soldFor:i.soldFor==null?null:round2(num(i.soldFor)),soldAt:num(i.soldAt,0),soldAuto:!!i.soldAuto,ship:i.ship&&typeof i.ship==='object'?{at:num(i.ship.at),address:cleanAddr(i.ship.address),shippedAt:num(i.ship.shippedAt,0),tracking:str(i.ship.tracking,60)}:null}));
+ s.inv.forEach(i=>{if((i.status==='ship_requested'||i.status==='shipped')&&!i.ship)i.ship={at:Date.now(),address:cleanAddr({}),shippedAt:0,tracking:''}});
+ s.tx=(Array.isArray(raw.tx)?raw.tx:[]).filter(x=>x&&x.type).slice(0,500).map(x=>({id:str(x.id||('x_'+uid()),40),at:num(x.at,Date.now()),type:str(x.type,20),amount:round2(num(x.amount)),label:str(x.label,100),balanceAfter:round2(num(x.balanceAfter))}));
+ s.pulls=(Array.isArray(raw.pulls)?raw.pulls:[]).filter(p=>p&&p.name).slice(0,500).map(p=>({id:str(p.id||('p_'+uid()),40),who:str(p.who||'Player',30),name:str(p.name,60),grade:str(p.grade,20),grader:str(p.grader,20),rarity:RARITIES.includes(p.rarity)?p.rarity:'common',value:round2(num(p.value)),hue:num(p.hue,200),shape:SHAPES[p.shape]?p.shape:'star',cardId:str(p.cardId,40),tier:str(p.tier,24),at:num(p.at,Date.now()),sample:!!p.sample}));
+ s.address=raw.address?cleanAddr(raw.address):null;
+ const st=raw.settings||{};
+ s.settings={sellbackPct:clamp(num(st.sellbackPct,80),1,100),holdHours:clamp(num(st.holdHours,72),0.01,720),restock:st.restock!==false,pin:str(st.pin||d.settings.pin,12)};
+ return s;
+}
+let S;
+function load(){
+ try{const raw=localStorage.getItem(STORE_KEY);if(raw){S=normalize(JSON.parse(raw));return}}catch(e){console.warn('Saved data unreadable, starting fresh:',e.message)}
+ S=defaultState();save();
+}
+function save(){
+ try{localStorage.setItem(STORE_KEY,JSON.stringify(S));return true}
+ catch(e){toast('Could not save — browser storage is full. Remove photos or export your data.',true);return false}
+}
+
+/* ---------- domain logic ---------- */
+const cardById=id=>S.cards.find(c=>c.id===id);
+const tierById=id=>S.tiers.find(t=>t.id===id);
+function poolFor(t){return t.pool.map(p=>({w:p.weight,card:cardById(p.cardId)})).filter(x=>x.card&&x.card.qty>0&&x.w>0)}
+/* Posted odds = weight / total weight of the cards that are IN STOCK right now. */
+function oddsFor(t){const e=poolFor(t);const tot=e.reduce((a,x)=>a+x.w,0);return e.map(x=>({card:x.card,w:x.w,p:x.w/tot})).sort((a,b)=>b.card.value-a.card.value)}
+function statsFor(t){
+ const odds=oddsFor(t),ev=odds.reduce((a,o)=>a+o.p*o.card.value,0),sb=S.settings.sellbackPct/100;
+ return {odds,ev,evSell:ev*sb,rtp:t.price?ev/t.price:0,rtpSell:t.price?ev*sb/t.price:0,edgeSell:t.price?1-ev*sb/t.price:0,ok:odds.length>0};
+}
+function rarityBreakdown(odds){const m={};RARITIES.forEach(r=>m[r]=0);odds.forEach(o=>m[o.card.rarity]+=o.p);return m}
+const sellPrice=it=>round2(it.value*S.settings.sellbackPct/100);
+function addTx(type,amount,label){S.balance=round2(S.balance+amount);S.tx.unshift({id:'x_'+uid(),at:Date.now(),type,amount:round2(amount),label,balanceAfter:S.balance});if(S.tx.length>500)S.tx.length=500}
+
+/* ===== BACKEND ADAPTER (demo implementation) ======================================
+   In this prototype every call below runs locally against localStorage. In a real
+   product each method becomes an authenticated server call, and the server (never the
+   browser) owns the balance, the draw, the stock and the money. Nothing here talks to
+   any payment processor, on purpose: real payments stay OFF until a lawyer approves.
+   ================================================================================= */
+const Backend={
+ /* FUTURE: POST /api/packs/{tierId}/open -> server checks age/KYC + balance, performs the
+    weighted draw with a server-side CSPRNG (ideally auditable), decrements stock and debits
+    the ledger in ONE database transaction, then returns the pulled card. */
+ async purchasePack(tierId){
+  const t=tierById(tierId);if(!t)throw new Error('Pack not found');
+  const odds=oddsFor(t);if(!odds.length)throw new Error('This pack is sold out.');
+  if(S.balance<t.price)throw new Error('Not enough demo coins.');
+  let r=rand()*odds.reduce((a,o)=>a+o.w,0),pick=odds[odds.length-1];
+  for(const o of odds){if(r<o.w){pick=o;break}r-=o.w}
+  const c=pick.card;c.qty-=1;
+  addTx('buy',-t.price,`Opened ${t.name} pack`);
+  const item={uid:'i_'+uid(),cardId:c.id,name:c.name,grade:c.grade,grader:c.grader,rarity:c.rarity,value:c.value,photo:c.photo,hue:c.hue,shape:c.shape,
+   tierId:t.id,tierName:t.name,price:t.price,pulledAt:Date.now(),status:'held',heldUntil:Date.now()+S.settings.holdHours*3600e3,soldFor:null,soldAt:0,soldAuto:false,ship:null};
+  S.inv.unshift(item);
+  S.pulls.unshift({id:'p_'+uid(),who:'You',name:c.name,grade:c.grade,grader:c.grader,rarity:c.rarity,value:c.value,hue:c.hue,shape:c.shape,cardId:c.id,tier:t.name,at:Date.now(),sample:false});
+  if(S.pulls.length>500)S.pulls.length=500;
+  save();return item;
+ },
+ /* FUTURE: POST /api/deposits -> create a checkout session with a payment processor that
+    permits this category; credit the ledger ONLY from the processor's signed webhook. */
+ async createDeposit(amount){addTx('deposit',amount,'Demo coins added (simulated, no real money)');save()},
+ /* FUTURE: POST /api/withdrawals -> KYC check, fraud review, payout via processor/bank. */
+ async requestWithdrawal(amount){if(amount>S.balance)throw new Error('Not enough balance.');addTx('withdraw',-amount,'Withdrawal (simulated, nothing was paid out)');save()},
+ /* FUTURE: POST /api/inventory/{uid}/sellback -> server credits the ledger and returns the card to stock. */
+ async sellBack(uidv,auto){
+  const it=S.inv.find(i=>i.uid===uidv);if(!it||it.status!=='held')throw new Error('That card can no longer be sold back.');
+  const amt=sellPrice(it);it.status='sold';it.soldFor=amt;it.soldAt=Date.now();it.soldAuto=!!auto;it.heldUntil=0;
+  addTx(auto?'auto_sellback':'sellback',amt,(auto?'Auto sell-back: ':'Sold back: ')+it.name+' '+gradeLabel(it));
+  if(S.settings.restock){const c=cardById(it.cardId);if(c)c.qty+=1}
+  save();return amt;
+ },
+ /* FUTURE: POST /api/inventory/{uid}/ship -> creates a fulfilment order for the warehouse. */
+ async requestShip(uidv,addr){
+  const it=S.inv.find(i=>i.uid===uidv);if(!it||it.status!=='held')throw new Error('That card can no longer be shipped.');
+  it.status='ship_requested';it.heldUntil=0;it.ship={at:Date.now(),address:cleanAddr(addr),shippedAt:0,tracking:''};
+  S.address=cleanAddr(addr);save();
+ }
+};
+/* Auto sell-back: any held card whose timer ran out is sold back (runs on every load/render). */
+function processExpired(){
+ let n=0;const now=Date.now();
+ for(const it of S.inv){if(it.status==='held'&&it.heldUntil&&it.heldUntil<=now){
+  const amt=sellPrice(it);it.status='sold';it.soldFor=amt;it.soldAt=now;it.soldAuto=true;it.heldUntil=0;
+  addTx('auto_sellback',amt,'Auto sell-back (hold ended): '+it.name+' '+gradeLabel(it));
+  if(S.settings.restock){const c=cardById(it.cardId);if(c)c.qty+=1}n++}}
+ if(n)save();return n;
+}
+
+/* ---------- UI plumbing ---------- */
+function toast(msg,err){const el=document.createElement('div');el.className='toast'+(err?' err':'');el.textContent=msg;$('#toast').appendChild(el);setTimeout(()=>el.remove(),3600)}
+function openModal(html,cls=''){
+ const back=document.createElement('div');back.className='modal-back';
+ back.innerHTML=`<div class="modal ${cls}" role="dialog" aria-modal="true">${html}</div>`;
+ back.addEventListener('mousedown',e=>{if(e.target===back)back.remove()});
+ $('#modals').appendChild(back);
+ const f=back.querySelector('input:not([type=hidden]):not([type=file]),select,textarea');if(f&&matchMedia('(hover:hover)').matches)f.focus();
+ return back;
+}
+function closeModal(){const l=$('#modals').lastElementChild;if(l)l.remove()}
+function confirmModal(msg,okLabel='OK',danger=false){
+ return new Promise(res=>{
+  const m=openModal(`<h3>Please confirm</h3><p>${msg}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-c="0">Cancel</button><button class="btn ${danger?'danger':'primary'}" data-c="1">${esc(okLabel)}</button></div>`);
+  m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{m.remove();res(b.dataset.c==='1')});
+ });
+}
+const ICON={shop:'<svg viewBox="0 0 24 24"><path d="M4 8l2-4h12l2 4M4 8v12h16V8M4 8h16M9 12h6"/></svg>',cards:'<svg viewBox="0 0 24 24"><rect x="5" y="3" width="11" height="16" rx="2"/><path d="M9 21h8a2 2 0 0 0 2-2V8"/></svg>',live:'<svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-10"/><path d="M15 5h5v5"/></svg>',wallet:'<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 15h2"/></svg>',admin:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>'};
+const ROUTES=[['shop','Shop'],['cards','My cards'],['live','Live pulls'],['wallet','Wallet'],['admin','Admin']];
+function route(){return (location.hash.replace(/^#\/?/,'')||'shop').split('/')[0]}
+function renderNav(){
+ const r=route();
+ $('#navdesk').innerHTML=ROUTES.map(([k,l])=>`<a href="#/${k}" class="${r===k?'on':''}">${l}</a>`).join('');
+ $('#navbot').innerHTML=ROUTES.map(([k,l])=>`<a href="#/${k}" class="${r===k?'on':''}">${ICON[k]}${l}</a>`).join('');
+ $('#balchip').innerHTML=coin(S.balance);$('#balchip').setAttribute('aria-label','Balance '+fmt(S.balance)+' demo coins');
+}
+let invTab='held',adminTab='cards';
+function render(){
+ processExpired();renderNav();
+ const r=route();const app=$('#app');
+ try{app.innerHTML=({shop:viewShop,cards:viewCards,live:viewLive,wallet:viewWallet,admin:viewAdmin}[r]||viewShop)()}
+ catch(e){console.error(e);app.innerHTML='<div class="panel">Something went wrong rendering this page.</div>'}
+ tick();
+}
+
+/* ---------- views ---------- */
+function oddsTable(odds){
+ return `<div class="odds-wrap"><table class="odds"><thead><tr><th>Card</th><th>Rarity</th><th class="n">Value</th><th class="n">Odds</th></tr></thead><tbody>${odds.map(o=>`<tr><td>${esc(o.card.name)} <span class="muted small">${esc(gradeLabel(o.card))}</span></td><td><i class="dot" style="background:${RAR[o.card.rarity].color}"></i>${RAR[o.card.rarity].label}</td><td class="n">${coin(o.card.value)}</td><td class="n"><b>${pct(o.p)}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
+function rarityBar(bd){return `<div class="bar">${RARITIES.map(r=>`<i style="width:${bd[r]*100}%;background:${RAR[r].color}" title="${RAR[r].label} ${pct(bd[r])}"></i>`).join('')}</div>`}
+function rarityTable(bd){return `<table class="mini" aria-label="Odds by rarity"><tbody>${RARITIES.filter(r=>bd[r]>0).reverse().map(r=>`<tr><td><i class="dot" style="background:${RAR[r].color}"></i>${RAR[r].label}</td><td class="n"><b>${pct(bd[r])}</b></td></tr>`).join('')}</tbody></table>`}
+function viewShop(){
+ return `<div class="hero"><h1>Pick a pack. See the odds. Rip it.</h1><p>Every pack shows its posted odds and expected value before you buy. Each pack draws one card — ship it, sell it back, or hold it for ${fmt(S.settings.holdHours)} hours.</p></div>
+ <div class="grid tiers">${S.tiers.length?S.tiers.map(tierTile).join(''):'<div class="panel">No packs yet. Build one in Admin.</div>'}</div>
+ <p class="muted small" style="margin-top:14px">Demo prototype: cards are fictional placeholders with generated art. Coins are not money.</p>`;
+}
+function tierTile(t){
+ const st=statsFor(t),bd=rarityBreakdown(st.odds);
+ return `<div class="panel tier" data-tier="${esc(t.id)}"><div class="top"><div class="pk">${packSVG(t)}</div><div><h3>${esc(t.name)}</h3><div style="font-size:20px;font-weight:800">${coin(t.price)}</div>
+ <div class="muted small">Expected value ${coin(st.ev)}</div></div></div>
+ ${st.ok?rarityBar(bd)+rarityTable(bd):'<div class="warn">Sold out — no cards in stock for this pack.</div>'}
+ <div class="row"><button class="btn gold" style="flex:1" data-act="open-tier" data-id="${esc(t.id)}" ${st.ok?'':'disabled'}>${st.ok?'View full odds &amp; open':'Sold out'}</button></div></div>`;
+}
+function tierModal(id){
+ const t=tierById(id);if(!t)return;const st=statsFor(t),bd=rarityBreakdown(st.odds);const can=st.ok&&S.balance>=t.price;
+ return openModal(`<div class="modal-head"><h2>${esc(t.name)} pack</h2><button class="btn sm" data-act="close">Close</button></div>
+ <div class="row spread"><div style="font-size:24px;font-weight:800">${coin(t.price)}</div><div class="muted small">1 card per pack</div></div>
+ <div class="stat"><div><b>${coin(st.ev)}</b><span>Expected card value</span></div><div><b>${coin(st.evSell)}</b><span>Expected if sold back (${fmt(S.settings.sellbackPct)}%)</span></div><div><b>${(st.rtpSell*100).toFixed(1)}%</b><span>Return if sold back</span></div></div>
+ ${rarityBar(bd)}<h3 style="font-size:15px">Posted odds (${st.odds.length} cards in stock)</h3>${oddsTable(st.odds)}
+ <p class="muted small">Odds = each card's weight ÷ total weight of cards currently in stock. When a card sells out, odds are recalculated.</p>
+ <button class="btn gold" style="width:100%" data-act="${can?'buy':'noop'}" data-id="${esc(t.id)}" ${can?'':'disabled'}>${!st.ok?'Sold out':(can?'Buy &amp; open for '+fmt(t.price)+' demo coins':'Not enough coins')}</button>
+ ${(!can&&st.ok)?'<button class="btn" style="width:100%;margin-top:8px" data-act="add-coins">Add demo coins</button>':''}`,'wide');
+}
+function viewCards(){
+ const held=S.inv.filter(i=>i.status==='held'),ship=S.inv.filter(i=>i.status==='ship_requested'||i.status==='shipped'),sold=S.inv.filter(i=>i.status==='sold');
+ const list={held,ship,sold}[invTab];
+ const tabs=`<div class="tabs" role="tablist"><button class="btn sm ${invTab==='held'?'on':''}" data-act="inv-tab" data-tab="held">Holding (${held.length})</button><button class="btn sm ${invTab==='ship'?'on':''}" data-act="inv-tab" data-tab="ship">Shipping (${ship.length})</button><button class="btn sm ${invTab==='sold'?'on':''}" data-act="inv-tab" data-tab="sold">Sold back (${sold.length})</button></div>`;
+ let body='';
+ if(!list.length)body=`<div class="panel muted">${invTab==='held'?'Nothing held right now. Open a pack in the Shop.':invTab==='ship'?'No shipments yet.':'No sold-back cards yet.'}</div>`;
+ else if(invTab==='held')body=`<p class="muted small">Held cards are sold back automatically at ${fmt(S.settings.sellbackPct)}% of value when the timer reaches zero (checked on load and while this page is open).</p><div class="grid cards">${list.map(i=>`<div class="invitem" data-uid="${esc(i.uid)}">${cardHTML(i)}<div class="small muted" style="text-align:center">Auto sell-back in <b data-until="${i.heldUntil}"></b></div><div class="row"><button class="btn sm" style="flex:1" data-act="sell" data-uid="${esc(i.uid)}">Sell ${coin(sellPrice(i))}</button><button class="btn sm primary" style="flex:1" data-act="ship" data-uid="${esc(i.uid)}">Ship</button></div></div>`).join('')}</div>`;
+ else if(invTab==='ship')body=`<div class="grid cards">${list.map(i=>`<div class="invitem">${cardHTML(i)}<div style="text-align:center"><span class="chip ship-status">${i.status==='shipped'?'Shipped':'Requested'}</span>${i.ship&&i.ship.tracking?`<div class="small muted">Tracking: ${esc(i.ship.tracking)}</div>`:''}<div class="small muted">${i.status==='shipped'?'Shipped '+ago(i.ship.shippedAt):'Requested '+ago(i.ship.at)}</div></div></div>`).join('')}</div>`;
+ else body=`<div class="grid cards">${list.map(i=>`<div class="invitem">${cardHTML(i)}<div class="small muted" style="text-align:center">${i.soldAuto?'Auto-sold':'Sold'} for ${coin(i.soldFor)}</div></div>`).join('')}</div>`;
+ const hv=held.reduce((a,i)=>a+i.value,0);
+ return `<div class="row spread"><h1>My cards</h1><div class="muted small">Held market value ${coin(hv)}</div></div>${tabs}${body}`;
+}
+function feedItem(p,rank){
+ return `<div class="feed-item">${rank?`<b style="width:22px;color:var(--muted)">${rank}</b>`:''}<span class="thumb">${cardArt({id:p.cardId||p.name,name:p.name,hue:p.hue,shape:p.shape})}</span><div class="t"><b><i class="dot" style="background:${RAR[p.rarity].color}"></i>${esc(p.name)} <span class="muted small">${esc(gradeLabel(p))}</span></b><span class="small muted">${esc(p.who)} · ${esc(p.tier)} · ${ago(p.at)} ${p.sample?'<span class="chip sample">sample</span>':''}</span></div><div>${coin(p.value)}</div></div>`;
+}
+function viewLive(){
+ const recent=[...S.pulls].sort((a,b)=>b.at-a.at).slice(0,15),big=[...S.pulls].sort((a,b)=>b.value-a.value).slice(0,10);
+ return `<h1>Live pulls</h1><p class="muted small">Local only: this shows your pulls plus a few clearly marked sample entries. A real site would show everyone's pulls from a server.</p>
+ <div class="two"><div class="panel" id="recent"><h2>Recent pulls</h2>${recent.map(p=>feedItem(p)).join('')}</div><div class="panel" id="leaders"><h2>Biggest pulls</h2>${big.map((p,i)=>feedItem(p,i+1)).join('')}</div></div>`;
+}
+function viewWallet(){
+ const a=S.address;
+ return `<h1>Wallet</h1><div class="panel"><div class="muted small">Demo coin balance (not real money)</div><div class="bigbal" id="bigbal">${coin(S.balance)}</div>
+ <div class="row" style="margin-top:10px"><button class="btn primary" data-act="add-coins">Add demo coins</button><button class="btn" data-act="withdraw">Withdraw (simulated)</button></div></div>
+ <div class="two" style="margin-top:14px"><div class="panel"><div class="row spread"><h2>Shipping address</h2><button class="btn sm" data-act="edit-address">${a?'Edit':'Add'}</button></div>${a?`<div class="addr">${esc(a.name)}\n${esc(a.line1)}${a.line2?'\n'+esc(a.line2):''}\n${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}\n${esc(a.country)}</div>`:'<p class="muted">Saved on this device only. You can also enter it when you ship a card.</p>'}</div>
+ <div class="panel" id="txlist"><h2>Transaction history</h2><div style="max-height:420px;overflow:auto">${S.tx.length?S.tx.map(x=>`<div class="feed-item"><div class="t"><b>${esc(x.label)}</b><span class="small muted">${new Date(x.at).toLocaleString()}</span></div><div style="text-align:right;color:${x.amount>=0?'var(--ok)':'var(--danger)'}"><b>${x.amount>=0?'+':'−'}${fmt(Math.abs(x.amount))}</b><div class="small muted">bal ${fmt(x.balanceAfter)}</div></div></div>`).join(''):'<p class="muted">No transactions yet.</p>'}</div></div></div>`;
+}
+
+/* ---------- admin ---------- */
+function adminOK(){return sessionStorage.getItem(ADMIN_KEY)==='1'}
+function viewAdmin(){
+ if(!adminOK())return `<h1>Admin</h1><div class="adm-note"><b>Not secure.</b> This PIN only hides the screen on this device. Anyone can read or change everything in browser storage or the page source. It exists for convenience, not protection.</div>
+ <form class="panel" data-form="admin-login" style="max-width:380px"><label for="pin">Admin PIN</label><input id="pin" name="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="Default 1234"><p class="muted small">Default PIN is <b>1234</b>. Change it in Admin → Settings.</p><button class="btn primary" style="width:100%">Unlock admin</button></form>`;
+ const tabs=[['cards','Cards'],['packs','Pack tiers'],['ship','Shipments'],['settings','Settings'],['data','Export / import']];
+ const pend=S.inv.filter(i=>i.status==='ship_requested').length;
+ return `<div class="row spread"><h1>Admin</h1><button class="btn sm" data-act="admin-logout">Lock</button></div><div class="adm-note"><b>Not secure.</b> Local PIN, local data. Fine for a prototype, not for a real business.</div>
+ <div class="tabs">${tabs.map(([k,l])=>`<button class="btn sm ${adminTab===k?'on':''}" data-act="admin-tab" data-tab="${k}">${l}${k==='ship'&&pend?` (${pend})`:''}</button>`).join('')}</div>${({cards:admCards,packs:admPacks,ship:admShip,settings:admSettings,data:admData}[adminTab])()}`;
+}
+function admCards(){
+ const cs=[...S.cards].sort((a,b)=>b.value-a.value);
+ return `<div class="row spread"><div class="muted small">${S.cards.length} cards · ${S.cards.reduce((a,c)=>a+c.qty,0)} in stock</div><button class="btn primary sm" data-act="card-edit" data-id="">+ Add card</button></div>
+ <div class="panel scroll-x" style="margin-top:10px;padding:6px"><table id="cardtable"><thead><tr><th></th><th>Name</th><th>Grade</th><th>Rarity</th><th class="n">Value</th><th class="n">Stock</th><th></th></tr></thead><tbody>${cs.map(c=>`<tr data-card="${esc(c.id)}"><td>${thumbHTML(c)}</td><td class="cname">${esc(c.name)}</td><td>${esc(gradeLabel(c))}</td><td><i class="dot" style="background:${RAR[c.rarity].color}"></i>${RAR[c.rarity].label}</td><td class="n cval">${fmt(c.value)}</td><td class="n cqty" style="${c.qty<=0?'color:var(--danger)':''}">${c.qty}</td><td class="n" style="white-space:nowrap"><button class="btn sm" data-act="card-edit" data-id="${esc(c.id)}">Edit</button> <button class="btn sm danger" data-act="card-del" data-id="${esc(c.id)}" aria-label="Delete ${esc(c.name)}">Del</button></td></tr>`).join('')}</tbody></table></div>`;
+}
+function admPacks(){
+ return `<div class="row spread"><div class="muted small">Sell-back rate ${fmt(S.settings.sellbackPct)}% · house edge = 1 − return</div><button class="btn primary sm" data-act="tier-edit" data-id="">+ New pack</button></div>
+ <div class="panel scroll-x" style="margin-top:10px;padding:6px"><table id="tiertable"><thead><tr><th>Pack</th><th class="n">Price</th><th class="n">Cards</th><th class="n">EV</th><th class="n">RTP (kept)</th><th class="n">RTP (sold back)</th><th class="n">House edge*</th><th></th></tr></thead><tbody>${S.tiers.map(t=>{const s=statsFor(t);return `<tr data-tier="${esc(t.id)}"><td>${esc(t.name)}${s.ok?'':' <span class="chip" style="background:#5b1b27">sold out</span>'}</td><td class="n">${fmt(t.price)}</td><td class="n">${s.odds.length}/${t.pool.length}</td><td class="n">${fmt(s.ev)}</td><td class="n">${(s.rtp*100).toFixed(1)}%</td><td class="n">${(s.rtpSell*100).toFixed(1)}%</td><td class="n"><b>${(s.edgeSell*100).toFixed(1)}%</b></td><td class="n" style="white-space:nowrap"><button class="btn sm" data-act="tier-edit" data-id="${esc(t.id)}">Edit</button> <button class="btn sm danger" data-act="tier-del" data-id="${esc(t.id)}">Del</button></td></tr>`}).join('')}</tbody></table></div>
+ <p class="muted small">RTP = return to player: expected card value ÷ price (if the player keeps the card), or × sell-back rate if they sell it back. *House edge assumes every pull is sold back. Card cost, shipping and fees are not included.</p>`;
+}
+function admShip(){
+ const reqs=S.inv.filter(i=>i.status==='ship_requested'||i.status==='shipped').sort((a,b)=>(a.status==='shipped')-(b.status==='shipped')||b.ship.at-a.ship.at);
+ if(!reqs.length)return '<div class="panel muted">No shipment requests yet. Ship a card from My cards to see one here.</div>';
+ return `<div class="stack">${reqs.map(i=>{const a=i.ship.address||{};return `<div class="panel row" style="align-items:flex-start" data-ship="${esc(i.uid)}"><div style="width:130px">${cardHTML(i)}</div><div style="flex:1;min-width:200px"><b>${esc(i.name)}</b> <span class="muted small">${esc(gradeLabel(i))}</span><div><span class="chip">${i.status==='shipped'?'Shipped':'Requested'}</span> <span class="small muted">${ago(i.ship.at)}</span></div><div class="addr" style="margin-top:6px">${esc(a.name)}\n${esc(a.line1)}${a.line2?'\n'+esc(a.line2):''}\n${esc(a.city)}, ${esc(a.state)} ${esc(a.zip)}\n${esc(a.country)}</div>${i.ship.tracking?`<div class="small">Tracking: ${esc(i.ship.tracking)}</div>`:''}</div>${i.status==='ship_requested'?`<button class="btn primary sm" data-act="mark-shipped" data-uid="${esc(i.uid)}">Mark shipped</button>`:''}</div>`}).join('')}</div>`;
+}
+function admSettings(){
+ const s=S.settings;
+ return `<form class="panel" data-form="settings" style="max-width:520px"><label>Sell-back rate (% of market value)</label><input name="sellbackPct" type="number" min="1" max="100" step="0.5" value="${s.sellbackPct}">
+ <label>Hold time before auto sell-back (hours)</label><input name="holdHours" type="number" min="0.01" max="720" step="any" value="${s.holdHours}">
+ <label class="row" style="color:var(--text);margin-top:14px"><input type="checkbox" name="restock" ${s.restock?'checked':''}> Return sold-back cards to stock</label>
+ <label>Admin PIN (not secure)</label><input name="pin" type="text" inputmode="numeric" maxlength="12" value="${esc(s.pin)}">
+ <div class="row" style="margin-top:14px"><button class="btn primary">Save settings</button></div></form>
+ <div class="panel" style="margin-top:14px;max-width:520px"><h3>Reset</h3><p class="muted small">Wipes balance, cards, packs, history and settings back to the demo seed. Export first if you want a backup.</p><button class="btn danger" data-act="reset">Reset everything to demo seed</button></div>`;
+}
+function admData(){
+ return `<div class="panel" style="max-width:560px"><h3>Export</h3><p class="muted small">Downloads one JSON file with cards (including uploaded photos), packs, odds, your pulls, balance, shipments, address and settings.</p><button class="btn primary" data-act="export">Export all data (JSON)</button></div>
+ <div class="panel" style="max-width:560px;margin-top:14px"><h3>Import</h3><p class="muted small">Replaces everything on this device with the contents of an export file.</p><input type="file" id="importfile" accept="application/json,.json"></div>`;
+}
+
+/* ---------- reveal animation ---------- */
+let rv=null;
+function showReveal(item){
+ const t=tierById(item.tierId)||{name:item.tierName,hue:260};
+ rv={item,resolved:false,opened:false};
+ const el=$('#reveal');
+ el.style.setProperty('--rc',RAR[item.rarity].color);
+ el.style.setProperty('--glow',{legendary:'#6b4a06',epic:'#4a1d7a',rare:'#0c3a5a'}[item.rarity]||'#26306a');
+ el.className='open';
+ el.innerHTML=`<div class="rays"></div><button class="btn sm rv-x" data-act="rv-close" aria-label="Close reveal">Close</button>
+ <button class="rv-pack" data-act="rv-open" aria-label="Tap to open the pack">${packSVG(t)}<span class="btn gold">Tap to open</span></button>`;
+}
+function rvOpen(){
+ if(!rv||rv.opened)return;rv.opened=true;const el=$('#reveal'),item=rv.item;
+ const pk=el.querySelector('.rv-pack');pk.style.animation='none';pk.classList.add('tear');
+ setTimeout(()=>{
+  if(!rv||rv.item!==item)return;
+  pk.remove();
+  const wrap=document.createElement('div');wrap.className='flipwrap';
+  wrap.innerHTML=`<div class="flipper"><div class="face back">${BACK_SVG}</div><div class="face front">${cardHTML(item)}</div></div>`;
+  el.appendChild(wrap);
+  const info=document.createElement('div');info.className='rv-info';info.id='rvinfo';
+  info.innerHTML=`<div class="small muted">${esc(item.tierName)} pack</div><div style="font-size:22px;font-weight:800">${esc(item.name)}</div><div><span style="color:${RAR[item.rarity].color};font-weight:800;text-transform:uppercase;letter-spacing:.06em">${RAR[item.rarity].label}</span> · ${esc(gradeLabel(item))} · worth ${coin(item.value)}</div>`;
+  el.appendChild(info);
+  const act=document.createElement('div');act.className='rv-actions';act.id='rvact';
+  act.innerHTML=`<button class="btn gold" data-act="rv-sell">Sell back ${coin(sellPrice(item))}</button><button class="btn primary" data-act="rv-ship">Request shipping</button><button class="btn" data-act="rv-hold">Hold ${fmt(S.settings.holdHours)}h</button>`;
+  el.appendChild(act);
+  setTimeout(()=>wrap.classList.add('flipped'),450);
+  setTimeout(()=>{
+   if(!rv||rv.item!==item)return;info.classList.add('show');act.classList.add('show');
+   if(['legendary','epic','rare'].includes(item.rarity))el.classList.add('hit');
+   if(item.rarity==='legendary')confetti(190);else if(item.rarity==='epic')confetti(90);
+  },1450);
+ },650);
+}
+function rvResolved(html){
+ const act=$('#rvact');if(!act||!rv)return;rv.resolved=true;
+ act.className='rv-actions show';act.style.gridTemplateColumns='1fr';
+ act.innerHTML=`<div class="panel rv-result" style="text-align:center">${html}</div><div class="row" style="justify-content:center"><button class="btn gold" data-act="rv-again">Open another ${esc(rv.item.tierName)}</button><button class="btn" data-act="rv-close">Done</button></div>`;
+}
+function closeReveal(silent){
+ const el=$('#reveal');const was=rv;
+ el.className='';el.innerHTML='';rv=null;stopConfetti();
+ if(!silent&&was&&was.opened&&!was.resolved)toast('Card is on hold for '+fmt(S.settings.holdHours)+'h. Find it in My cards.');
+ render();
+}
+let _cf=null;
+function confetti(n){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+ const cv=$('#confetti'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+ cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+ const cols=['#fbbf24','#c084fc','#22d3ee','#4ade80','#f87171','#ffffff'];
+ const ps=Array.from({length:n},()=>({x:innerWidth/2,y:innerHeight*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,s:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[(Math.random()*cols.length)|0]}));
+ const t0=performance.now();stopConfetti();
+ (function f(t){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+  const age=t-t0;
+  for(const p of ps){p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.vx*=.992;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-age/2800);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);ctx.restore()}
+  if(age<2800)_cf=requestAnimationFrame(f);else ctx.clearRect(0,0,innerWidth,innerHeight);
+ })(t0);
+}
+function stopConfetti(){if(_cf)cancelAnimationFrame(_cf);_cf=null;const cv=$('#confetti');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
+
+/* ---------- dialogs ---------- */
+function addressModal(onSave,note){
+ const a=S.address||{};
+ const m=openModal(`<div class="modal-head"><h3>Shipping address</h3><button class="btn sm" data-act="close">Cancel</button></div>${note?`<p class="muted small">${note}</p>`:''}
+ <form data-form="address"><label>Full name</label><input name="name" required maxlength="60" autocomplete="name" value="${esc(a.name)}">
+ <label>Address line 1</label><input name="line1" required maxlength="80" autocomplete="address-line1" value="${esc(a.line1)}">
+ <label>Address line 2 (optional)</label><input name="line2" maxlength="80" autocomplete="address-line2" value="${esc(a.line2)}">
+ <div class="row"><div style="flex:2;min-width:120px"><label>City</label><input name="city" required maxlength="50" autocomplete="address-level2" value="${esc(a.city)}"></div><div style="flex:1;min-width:80px"><label>State</label><input name="state" required maxlength="30" autocomplete="address-level1" value="${esc(a.state)}"></div><div style="flex:1;min-width:90px"><label>ZIP</label><input name="zip" required maxlength="15" autocomplete="postal-code" value="${esc(a.zip)}"></div></div>
+ <label>Country</label><input name="country" required maxlength="40" autocomplete="country-name" value="${esc(a.country||'United States')}">
+ <p class="muted small">Saved on this device only (localStorage). Demo: nothing is actually shipped.</p>
+ <button class="btn primary" style="width:100%">Save address${onSave?' &amp; confirm':''}</button></form>`);
+ m._onSave=onSave;return m;
+}
+function coinModal(kind){
+ const dep=kind==='add';
+ openModal(`<div class="modal-head"><h3>${dep?'Add demo coins':'Withdraw (simulated)'}</h3><button class="btn sm" data-act="close">Close</button></div>
+ <div class="warn">${dep?'Simulated. No card is charged and no money moves. Real deposits are intentionally not built.':'Simulated. Nothing is paid out. This only shows where a real withdrawal flow would go.'}</div>
+ ${dep?`<div class="row" style="margin-top:12px">${[10,50,100,500,1000,5000].map(n=>`<button class="btn sm" data-act="quick-coins" data-n="${n}">+${fmt(n)}</button>`).join('')}</div>`:''}
+ <form data-form="${dep?'deposit':'withdraw'}"><label>${dep?'Custom amount (coins)':'Amount to withdraw (coins)'}</label><input name="amount" type="number" inputmode="decimal" min="1" max="${dep?100000:Math.max(1,Math.floor(S.balance))}" step="any" required placeholder="e.g. 100">
+ <p class="muted small">${dep?'Max 100,000 per top-up.':'Balance '+fmt(S.balance)+' coins.'}</p><button class="btn primary" style="width:100%">${dep?'Add coins':'Withdraw'}</button></form>`);
+}
+function cardModal(id){
+ const c=id?cardById(id):null;let photo=c?c.photo:'';
+ const m=openModal(`<div class="modal-head"><h3>${c?'Edit card':'Add card'}</h3><button class="btn sm" data-act="close">Cancel</button></div>
+ <form data-form="card"><input type="hidden" name="id" value="${esc(c?c.id:'')}">
+ <label>Name</label><input name="name" required maxlength="60" value="${esc(c?c.name:'')}">
+ <div class="row"><div style="flex:1;min-width:110px"><label>Grader</label><input name="grader" list="graders" maxlength="20" value="${esc(c?c.grader:'PSA')}"><datalist id="graders"><option>PSA<option>BGS<option>CGC<option>Raw</datalist></div><div style="flex:1;min-width:110px"><label>Grade</label><input name="grade" maxlength="20" value="${esc(c?c.grade:'10')}"></div></div>
+ <div class="row"><div style="flex:1;min-width:110px"><label>Rarity</label><select name="rarity">${RARITIES.map(r=>`<option value="${r}" ${c&&c.rarity===r?'selected':''}>${RAR[r].label}</option>`).join('')}</select></div>
+ <div style="flex:1;min-width:110px"><label>Market value (coins)</label><input name="value" type="number" step="0.01" min="0" required value="${c?c.value:''}"></div>
+ <div style="flex:1;min-width:110px"><label>In stock</label><input name="qty" type="number" step="1" min="0" required value="${c?c.qty:1}"></div></div>
+ <div class="row"><div style="flex:1;min-width:110px"><label>Art colour (placeholder art)</label><input name="hue" type="range" min="0" max="360" value="${c?c.hue:200}"></div><div style="flex:1;min-width:110px"><label>Art shape</label><select name="shape">${Object.keys(SHAPES).map(s=>`<option ${c&&c.shape===s?'selected':''}>${s}</option>`).join('')}</select></div></div>
+ <label>Photo of your own card (optional)</label><input type="file" name="photofile" accept="image/*"><div id="photoprev" class="row" style="margin-top:6px"></div>
+ <p class="muted small">Photos are shrunk and saved inside this browser. Only upload photos of cards you own.</p>
+ <button class="btn primary" style="width:100%">${c?'Save card':'Add card'}</button></form>`);
+ const prev=()=>{$('#photoprev',m).innerHTML=photo?`<span class="thumb" style="width:60px;height:84px"><img src="${esc(photo)}" alt="photo preview"></span><button type="button" class="btn sm" data-act="photo-clear">Remove photo</button>`:''};prev();
+ m._getPhoto=()=>photo;
+ m.addEventListener('click',e=>{if(e.target.closest('[data-act=photo-clear]')){photo='';prev()}});
+ $('input[name=photofile]',m).addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{photo=await shrinkImage(f);prev()}catch(err){toast('Could not read that image.',true)}
+ });
+ return m;
+}
+function shrinkImage(file){
+ return new Promise((res,rej)=>{
+  const fr=new FileReader();fr.onerror=rej;
+  fr.onload=()=>{const im=new Image();im.onerror=rej;im.onload=()=>{
+   const max=420,k=Math.min(1,max/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(im.width*k));cv.height=Math.max(1,Math.round(im.height*k));
+   cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);res(cv.toDataURL('image/jpeg',.82))};im.src=fr.result};
+  fr.readAsDataURL(file);
+ });
+}
+function tierModalEdit(id){
+ const t=id?tierById(id):null;
+ let pool=t?t.pool.map(p=>({...p})):[];
+ const m=openModal(`<div class="modal-head"><h3>${t?'Edit pack':'New pack'}</h3><button class="btn sm" data-act="close">Cancel</button></div>
+ <form data-form="tier"><input type="hidden" name="id" value="${esc(t?t.id:'')}">
+ <div class="row"><div style="flex:2;min-width:140px"><label>Name</label><input name="name" required maxlength="24" value="${esc(t?t.name:'')}"></div><div style="flex:1;min-width:100px"><label>Price (coins)</label><input name="price" type="number" min="0.01" step="0.01" required value="${t?t.price:''}"></div><div style="flex:1;min-width:100px"><label>Pack colour</label><input name="hue" type="range" min="0" max="360" value="${t?t.hue:260}"></div></div>
+ <h4 style="margin:14px 0 4px">Card pool &amp; weights</h4><p class="muted small">Weights are relative (they don't need to add to 100). Odds shown to players = weight ÷ total weight of in-stock cards.</p>
+ <div id="poolrows"></div>
+ <div class="row"><select id="pooladd" style="flex:1"></select><button type="button" class="btn sm" data-act="pool-add">Add card</button><button type="button" class="btn sm" data-act="pool-norm">Normalize to 100</button></div>
+ <div id="poolstats" class="stat"></div>
+ <button class="btn primary" style="width:100%">${t?'Save pack':'Create pack'}</button></form>`,'wide');
+ const rows=$('#poolrows',m),sel=$('#pooladd',m);
+ const stats=()=>{
+  const price=num($('input[name=price]',m).value);const s=statsFor({price,pool:pool.filter(p=>num(p.weight)>0)});
+  $('#poolstats',m).innerHTML=`<div><b>${fmt(s.ev)}</b><span>Expected value</span></div><div><b>${price?(s.rtp*100).toFixed(1)+'%':'—'}</b><span>RTP (kept)</span></div><div><b>${price?(s.edgeSell*100).toFixed(1)+'%':'—'}</b><span>House edge if sold back</span></div>`;
+ };
+ const drawRows=()=>{
+  rows.innerHTML=pool.map((p,i)=>{const c=cardById(p.cardId);return `<div class="poolrow"><div class="small">${esc(c?c.name:'?')} <span class="muted">${c?esc(gradeLabel(c))+' · '+fmt(c.value)+(c.qty<=0?' · ':' · stock '+c.qty):''}</span>${c&&c.qty<=0?'<b style="color:var(--danger)">out of stock</b>':''}</div><input type="number" step="any" min="0.001" data-w="${i}" value="${p.weight}" aria-label="Weight for ${esc(c?c.name:'card')}"><button type="button" class="btn sm danger" data-act="pool-del" data-i="${i}" aria-label="Remove">✕</button></div>`}).join('')||'<p class="muted small">No cards yet. Add some below.</p>';
+  const used=new Set(pool.map(p=>p.cardId));
+  sel.innerHTML=S.cards.filter(c=>!used.has(c.id)).sort((a,b)=>a.value-b.value).map(c=>`<option value="${esc(c.id)}">${esc(c.name)} ${esc(gradeLabel(c))} (${fmt(c.value)})</option>`).join('');
+  stats();
+ };
+ m._pool=()=>pool;
+ m.addEventListener('input',e=>{if(e.target.dataset.w!==undefined)pool[+e.target.dataset.w].weight=num(e.target.value);stats()});
+ m.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  if(b.dataset.act==='pool-add'&&sel.value){pool.push({cardId:sel.value,weight:1});drawRows()}
+  else if(b.dataset.act==='pool-del'){pool.splice(+b.dataset.i,1);drawRows()}
+  else if(b.dataset.act==='pool-norm'){const tot=pool.reduce((a,p)=>a+num(p.weight),0);if(tot>0){pool.forEach(p=>p.weight=Math.max(.001,Math.round(p.weight/tot*100*1000)/1000));drawRows()}}
+ });
+ drawRows();
+ return m;
+}
+
+/* ---------- events ---------- */
+let busy=false;
+const handlers={
+ noop(){},
+ close(d,b){const m=b.closest('.modal-back');if(m)m.remove();else closeModal()},
+ 'goto-wallet'(){location.hash='#/wallet'},
+ 'open-tier'(d){tierModal(d.id)},
+ async buy(d,b){
+  if(busy)return;busy=true;const m=b.closest('.modal-back');
+  try{const item=await Backend.purchasePack(d.id);if(m)m.remove();render();showReveal(item)}
+  catch(e){toast(e.message,true)}finally{busy=false}
+ },
+ 'rv-open'(){rvOpen()},
+ 'rv-close'(){closeReveal()},
+ async 'rv-sell'(){
+  try{const amt=await Backend.sellBack(rv.item.uid);rvResolved(`<b>Sold back for ${coin(amt)}</b><div class="small muted">Credited to your demo balance.</div>`);renderNav()}catch(e){toast(e.message,true)}
+ },
+ 'rv-ship'(){
+  const it=rv.item;
+  addressModal(async addr=>{await Backend.requestShip(it.uid,addr);rvResolved('<b>Shipping requested</b><div class="small muted">Status: Requested. The shop admin marks it shipped.</div>');renderNav()});
+ },
+ 'rv-hold'(){rvResolved(`<b>Holding for ${fmt(S.settings.holdHours)} hours</b><div class="small muted">Then it auto-sells back for ${coin(sellPrice(rv.item))}. Sell or ship it any time from My cards.</div>`)},
+ 'rv-again'(){const id=rv.item.tierId;closeReveal(true);if(route()!=='shop')location.hash='#/shop';const t=tierById(id);if(t&&statsFor(t).ok)tierModal(id)},
+ 'inv-tab'(d){invTab=d.tab;render()},
+ async sell(d){try{const amt=await Backend.sellBack(d.uid);toast('Sold back for '+fmt(amt)+' coins');render()}catch(e){toast(e.message,true)}},
+ ship(d){addressModal(async addr=>{await Backend.requestShip(d.uid,addr);toast('Shipping requested');invTab='ship';render()})},
+ 'add-coins'(){coinModal('add')},
+ withdraw(){S.balance>0?coinModal('withdraw'):toast('Nothing to withdraw.',true)},
+ 'quick-coins'(d,b){const m=b.closest('.modal-back');Backend.createDeposit(+d.n).then(()=>{if(m)m.remove();render();toast('Added '+fmt(+d.n)+' demo coins')})},
+ 'edit-address'(){addressModal(async addr=>{S.address=cleanAddr(addr);save();toast('Address saved');render()})},
+ 'admin-logout'(){sessionStorage.removeItem(ADMIN_KEY);render()},
+ 'admin-tab'(d){adminTab=d.tab;render()},
+ 'card-edit'(d){cardModal(d.id)},
+ async 'card-del'(d){const c=cardById(d.id);if(!c)return;if(await confirmModal(`Delete <b>${esc(c.name)}</b>? It is also removed from every pack pool. Cards already pulled are kept.`,'Delete',true)){S.cards=S.cards.filter(x=>x.id!==d.id);S.tiers.forEach(t=>t.pool=t.pool.filter(p=>p.cardId!==d.id));save();render()}},
+ 'tier-edit'(d){tierModalEdit(d.id)},
+ async 'tier-del'(d){const t=tierById(d.id);if(!t)return;if(await confirmModal(`Delete the <b>${esc(t.name)}</b> pack?`,'Delete',true)){S.tiers=S.tiers.filter(x=>x.id!==d.id);save();render()}},
+ 'mark-shipped'(d){
+  openModal(`<h3>Mark as shipped</h3><form data-form="shipped"><input type="hidden" name="uid" value="${esc(d.uid)}"><label>Tracking number (optional)</label><input name="tracking" maxlength="60"><div class="row" style="margin-top:12px;justify-content:flex-end"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn primary">Mark shipped</button></div></form>`);
+ },
+ export(){
+  const blob=new Blob([JSON.stringify({...S,exportedAt:new Date().toISOString(),app:'rip-vault-demo'},null,2)],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='rip-vault-export-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('Export downloaded');
+ },
+ async reset(){if(await confirmModal('Reset <b>everything</b> to the demo seed? This cannot be undone.','Reset',true)){localStorage.removeItem(STORE_KEY);load();toast('Reset to demo seed');render()}},
+ 'age-yes'(){localStorage.setItem(AGE_KEY,'1');gate();render()},
+ 'age-no'(){sessionStorage.setItem('ripvault.under','1');gate()}
+};
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+ const h=handlers[b.dataset.act];if(h){e.preventDefault();h(b.dataset,b)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modals').children.length)closeModal();else if(rv)closeReveal()}});
+document.addEventListener('change',async e=>{
+ if(e.target.id==='importfile'){
+  const f=e.target.files[0];if(!f)return;
+  try{
+   const data=normalize(JSON.parse(await f.text()));
+   if(await confirmModal(`Import <b>${data.cards.length}</b> cards, <b>${data.tiers.length}</b> packs and <b>${data.inv.length}</b> owned cards? This replaces everything on this device.`,'Import & replace')){S=data;save();toast('Import complete');render()}
+  }catch(err){toast('Import failed: '+err.message,true)}
+  e.target.value='';
+ }
+});
+document.addEventListener('submit',async e=>{
+ const f=e.target.closest('form[data-form]');if(!f)return;e.preventDefault();
+ const fd=Object.fromEntries(new FormData(f).entries());const modal=f.closest('.modal-back');
+ try{switch(f.dataset.form){
+  case 'admin-login':
+   if(fd.pin===S.settings.pin){sessionStorage.setItem(ADMIN_KEY,'1');render()}else toast('Wrong PIN',true);break;
+  case 'address':{const cb=modal._onSave;const a=cleanAddr(fd);modal.remove();if(cb)await cb(a);break}
+  case 'deposit':{const n=round2(+fd.amount);if(!(n>0)||n>100000)throw new Error('Enter an amount from 1 to 100,000.');await Backend.createDeposit(n);modal.remove();render();toast('Added '+fmt(n)+' demo coins');break}
+  case 'withdraw':{const n=round2(+fd.amount);if(!(n>0))throw new Error('Enter an amount.');await Backend.requestWithdrawal(n);modal.remove();render();toast('Simulated withdrawal of '+fmt(n)+' coins');break}
+  case 'card':{
+   const c=cleanCard({id:fd.id||('c_'+uid()),name:fd.name,grade:fd.grade,grader:fd.grader,rarity:fd.rarity,value:fd.value,qty:fd.qty,hue:fd.hue,shape:fd.shape,photo:modal._getPhoto()});
+   if(!c)throw new Error('Name is required.');
+   const i=S.cards.findIndex(x=>x.id===c.id);if(i>=0)S.cards[i]=c;else S.cards.push(c);
+   if(save()){modal.remove();render();toast(i>=0?'Card saved':'Card added')}break}
+  case 'tier':{
+   const pool=modal._pool().filter(p=>num(p.weight)>0&&cardById(p.cardId)).map(p=>({cardId:p.cardId,weight:num(p.weight)}));
+   const price=round2(+fd.price);if(!fd.name.trim()||!(price>0))throw new Error('Name and a price above 0 are required.');
+   const t={id:fd.id||('t_'+uid()),name:fd.name.trim().slice(0,24),price,hue:clamp(+fd.hue||0,0,360),pool};
+   const i=S.tiers.findIndex(x=>x.id===t.id);if(i>=0)S.tiers[i]=t;else S.tiers.push(t);
+   S.tiers.sort((a,b)=>a.price-b.price);save();modal.remove();render();toast(i>=0?'Pack saved':'Pack created');break}
+  case 'shipped':{const it=S.inv.find(i=>i.uid===fd.uid);if(it&&it.ship){it.status='shipped';it.ship.shippedAt=Date.now();it.ship.tracking=str(fd.tracking,60);save()}modal.remove();render();toast('Marked shipped');break}
+  case 'settings':{
+   S.settings={sellbackPct:clamp(num(fd.sellbackPct,80),1,100),holdHours:clamp(num(fd.holdHours,72),0.01,720),restock:f.elements.restock.checked,pin:str(fd.pin||'1234',12)};
+   save();toast('Settings saved');render();break}
+ }}catch(err){toast(err.message||'Something went wrong',true)}
+});
+window.addEventListener('hashchange',()=>{$('#modals').innerHTML='';render();scrollTo(0,0)});
+
+/* countdown tick (also auto-sells expired holds while the page is open) */
+function tick(){
+ const now=Date.now();
+ document.querySelectorAll('[data-until]').forEach(el=>{el.textContent=dur(+el.dataset.until-now)});
+}
+setInterval(()=>{
+ tick();
+ if(!rv&&!$('#modals').children.length&&S.inv.some(i=>i.status==='held'&&i.heldUntil&&i.heldUntil<=Date.now())){
+  const n=processExpired();if(n){render();toast(n+' held card'+(n>1?'s':'')+' auto-sold back')}
+ }
+},1000);
+
+/* ---------- age gate (checkbox only; a real site needs real age verification) ---------- */
+function gate(){
+ const g=$('#gate');
+ if(localStorage.getItem(AGE_KEY)==='1'){g.innerHTML='';return true}
+ const under=sessionStorage.getItem('ripvault.under')==='1';
+ g.innerHTML=`<div class="gate" role="dialog" aria-modal="true" aria-labelledby="gt"><div class="box"><div class="age">18+</div><h2 id="gt">${under?'Sorry, adults only':'Are you 18 or older?'}</h2>
+ <p class="muted">${under?'You need to be 18 or older to use this site.':'This is a demo of a card-pack site and it is for adults. Confirm your age to continue. (This is a simple confirm button; a real site would need real age verification.)'}</p>
+ ${under?'':`<button class="btn gold" style="width:100%;margin-bottom:8px" data-act="age-yes">I am 18 or older</button><button class="btn" style="width:100%" data-act="age-no">I am under 18</button>`}</div></div>`;
+ return false;
+}
+
+/* keep header/modals below the always-visible demo banner, whatever height it wraps to */
+function fitBanner(){document.documentElement.style.setProperty('--bh',$('#demo-banner').offsetHeight+'px')}
+addEventListener('resize',fitBanner);
+
+/* ---------- boot ---------- */
+fitBanner();
+$('#logo').innerHTML=LOGO;
+load();
+gate();
+if(!location.hash)history.replaceState(null,'','#/shop');
+render();
+</script>
+</body>
+</html>
