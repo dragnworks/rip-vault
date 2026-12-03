@@ -114,21 +114,24 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 #reveal .rays{position:absolute;inset:-30%;background:repeating-conic-gradient(from 0deg,#ffffff00 0 10deg,var(--rc,#fff) 10deg 12deg);opacity:0;animation:spin 18s linear infinite;mask-image:radial-gradient(circle,#000 0,transparent 55%);-webkit-mask-image:radial-gradient(circle,#000 0,transparent 55%);pointer-events:none;transition:opacity 1s}
 #reveal.hit .rays{opacity:.35}
 @keyframes spin{to{transform:rotate(360deg)}}
-.rv-pack{background:none;border:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:14px;animation:float 2.2s ease-in-out infinite;z-index:1}
-.rv-pack svg{width:min(52vw,230px);filter:drop-shadow(0 14px 30px #000a)}
-.rv-pack.tear svg{animation:shake .6s ease-in forwards}
-@keyframes float{50%{transform:translateY(-8px)}}
-@keyframes shake{0%{transform:rotate(0)}15%{transform:rotate(-6deg) scale(1.03)}30%{transform:rotate(6deg) scale(1.06)}45%{transform:rotate(-8deg) scale(1.09)}60%{transform:rotate(8deg) scale(1.12)}100%{transform:scale(1.5);opacity:0;filter:brightness(4)}}
-.flipwrap{perspective:1100px;width:min(54vw,230px);aspect-ratio:5/7.4;position:relative;z-index:1}
-.flipper{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.3,1.3,.5,1)}
-.flipwrap.flipped .flipper{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
-.face.front{transform:rotateY(180deg)}
-.face .tcard{width:100%;height:100%}
-.face.back{border-radius:14px;border:2px solid #5b6bd6;background:radial-gradient(circle at 50% 40%,#3b2d8f,#14174a);display:flex;align-items:center;justify-content:center}
-.face.back svg{width:55%}
-.flipwrap.flipped .tcard{animation:glow 1.6s ease-in-out infinite alternate}
+.reel-wrap{width:100%;max-width:860px;z-index:1;display:flex;flex-direction:column;align-items:center}
+.reel-kicker{font-size:13px;color:var(--muted);font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.reel-stage{--slot:150px;position:relative;width:100%;overflow:hidden;padding:18px 0;border-radius:18px;background:#070b18aa;border:1px solid #ffffff14;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 10%,#000 90%,transparent 100%)}
+.reel-strip{display:flex;width:max-content;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translate3d(0,0,0)}
+.reel-slot{flex:none;width:var(--slot);padding:0 6px;box-sizing:border-box}
+.reel-slot .tcard{width:100%}
+.reel-slot.winner .tcard{animation:glow 1.6s ease-in-out infinite alternate;transform:scale(1.06);transform-origin:center center}
 @keyframes glow{from{filter:brightness(1)}to{filter:brightness(1.18) drop-shadow(0 0 22px var(--rc))}}
+.reel-pointer{position:absolute;left:50%;top:6px;bottom:6px;width:0;z-index:5;pointer-events:none}
+.reel-pointer .line{position:absolute;left:-1px;top:14px;bottom:14px;width:2px;background:linear-gradient(#fbbf2400,#fbbf24 15%,#fff 50%,#fbbf24 85%,#fbbf2400);box-shadow:0 0 10px #fbbf24cc}
+.reel-pointer .nub{position:absolute;left:50%;width:0;height:0;border-left:8px solid transparent;border-right:8px solid transparent;transform:translateX(-50%);filter:drop-shadow(0 0 4px #fbbf24)}
+.reel-pointer .nub.top{top:0;border-top:11px solid #fbbf24}
+.reel-pointer .nub.bot{bottom:0;border-bottom:11px solid #fbbf24}
+.rv-sound,.rv-skip{z-index:3}
+.rv-sound{position:absolute;left:12px;top:calc(var(--bh,30px) + 8px)}
+@media(min-width:720px){.reel-stage{--slot:180px}}
 .rv-info{text-align:center;margin-top:14px;z-index:1;opacity:0;transition:opacity .5s}
 .rv-info.show{opacity:1}
 .rv-actions{display:grid;grid-template-columns:1fr;gap:8px;width:min(92vw,420px);margin-top:12px;z-index:1;opacity:0;pointer-events:none;transition:opacity .5s}
@@ -517,66 +520,176 @@ function admData(){
  <div class="panel" style="max-width:560px;margin-top:14px"><h3>Import</h3><p class="muted small">Replaces everything on this device with the contents of an export file.</p><input type="file" id="importfile" accept="application/json,.json"></div>`;
 }
 
-/* ---------- reveal animation ---------- */
-let rv=null;
+/* ---------- reveal animation (slot-machine reel) ---------- */
+/* Visual only. The card was already drawn in Backend.purchasePack; this reel never re-rolls it. */
+let rv=null,_actx=null,_lastVibe=0;
+const SOUND_KEY='ripvault.sound';
+const soundOn=()=>localStorage.getItem(SOUND_KEY)!=='0';
+function ensureAudio(){
+  if(!soundOn())return;
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+    if(!_actx)_actx=new AC();
+    if(_actx.state==='suspended')_actx.resume().catch(()=>{});
+  }catch(e){}
+}
+function tickSound(){
+  if(!soundOn()||!_actx)return;
+  try{
+    const t=_actx.currentTime,o=_actx.createOscillator(),g=_actx.createGain();
+    o.type='square';o.frequency.value=1280+Math.random()*180;
+    g.gain.setValueAtTime(0.035,t);g.gain.exponentialRampToValueAtTime(0.0008,t+0.028);
+    o.connect(g).connect(_actx.destination);o.start(t);o.stop(t+0.03);
+  }catch(e){}
+}
+function tickVibe(){
+  const now=performance.now();if(now-_lastVibe<42)return;_lastVibe=now;
+  try{if(navigator.vibrate)navigator.vibrate(8)}catch(e){}
+}
+function soundIcon(){return soundOn()
+  ?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4h4l5 4V6L7 10H3z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 7a7 7 0 0 1 0 10"/></svg>'
+  :'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4h4l5 4V6L7 10H3z"/><path d="M20 9l-6 6M14 9l6 6"/></svg>'}
+
+/* Show-reel weighting only (does not affect the real draw): flatten weights a little so
+   rarer cards still flash by occasionally, while commons still dominate the strip. */
+function pickShowCard(entries){
+  const tot=entries.reduce((a,e)=>a+e.sw,0);
+  let r=rand()*tot,pick=entries[entries.length-1];
+  for(const e of entries){if(r<e.sw){pick=e;break}r-=e.sw}
+  return pick.card;
+}
+function buildReel(item){
+  const t=tierById(item.tierId);
+  let entries=(t&&t.pool?t.pool:[]).map(p=>{const c=cardById(p.cardId);return c&&p.weight>0?{w:p.weight,card:c}:null}).filter(Boolean);
+  if(!entries.some(e=>e.card.id===item.cardId)) entries.push({w:1,card:item});
+  if(!entries.length) entries=[{w:1,card:item}];
+  const sum=entries.reduce((a,e)=>a+e.w,0);
+  entries.forEach(e=>{e.sw=Math.pow(e.w,0.55)+sum*0.01});
+  const asCard=c=>({cardId:c.id||c.cardId,name:c.name,grade:c.grade,grader:c.grader,rarity:c.rarity,value:c.value,photo:c.photo||'',hue:c.hue,shape:c.shape});
+  /* Fixed late index on a 52-card strip, with a few cards after so the winner isn't on the edge. */
+  const LEN=52,WIN=46,strip=[];
+  for(let i=0;i<LEN;i++){
+    if(i===WIN){strip.push(asCard(item));continue}
+    let c,g=0;
+    do{c=asCard(pickShowCard(entries));g++}while(g<8&&i>WIN-3&&i<WIN&&c.cardId===item.cardId);
+    strip.push(c);
+  }
+  return {strip,winIndex:WIN};
+}
+
+function reelEase(t){
+  t=t<0?0:t>1?1:t;if(t>=1)return 1;
+  const split=0.58,cruise=0.84;
+  if(t<=split){const u=t/split;return cruise*(0.85*u+0.15*u*u*(3-2*u))}
+  const u=(t-split)/(1-split);
+  return cruise+(1-cruise)*(1-Math.pow(1-u,4));
+}
+function setReelX(x){
+  if(!rv||!rv.strip)return;rv.x=x;
+  const s='translate3d('+x+'px,0,0)';
+  rv.strip.style.transform=s;rv.strip.style.webkitTransform=s;
+}
+function reelXFor(index,slotW,stageW,offset){return stageW/2-(index*slotW+slotW/2)+offset}
+function indexUnderPointer(x,slotW,stageW){return Math.round((stageW/2-x-slotW/2)/slotW)}
+function stopReelAnim(){if(rv&&rv.raf){cancelAnimationFrame(rv.raf);rv.raf=0}}
+
 function showReveal(item){
- const t=tierById(item.tierId)||{name:item.tierName,hue:260};
- rv={item,resolved:false,opened:false};
- const el=$('#reveal');
- el.style.setProperty('--rc',RAR[item.rarity].color);
- el.style.setProperty('--glow',{legendary:'#6b4a06',epic:'#4a1d7a',rare:'#0c3a5a'}[item.rarity]||'#26306a');
- el.className='open';
- el.innerHTML=`<div class="rays"></div><button class="btn sm rv-x" data-act="rv-close" aria-label="Close reveal">Close</button>
- <button class="rv-pack" data-act="rv-open" aria-label="Tap to open the pack">${packSVG(t)}<span class="btn gold">Tap to open</span></button>`;
+  const t=tierById(item.tierId)||{name:item.tierName,hue:260};
+  const built=buildReel(item);
+  rv={item,resolved:false,opened:true,landed:false,raf:0,winIndex:built.winIndex,stripEl:null,strip:null,x:0,endX:0,slotW:0,stageW:0,offset:0};
+  const el=$('#reveal');
+  el.style.setProperty('--rc',RAR[item.rarity].color);
+  el.style.setProperty('--glow',{legendary:'#6b4a06',epic:'#4a1d7a',rare:'#0c3a5a'}[item.rarity]||'#26306a');
+  el.className='open';
+  const slots=built.strip.map((c,i)=>`<div class="reel-slot" data-card-id="${esc(c.cardId)}" data-i="${i}"${i===built.winIndex?' data-win="1"':''}>${cardHTML(c)}</div>`).join('');
+  el.innerHTML=`<div class="rays"></div>
+ <button class="btn sm rv-sound" data-act="sound-toggle" aria-label="${soundOn()?'Mute sounds':'Unmute sounds'}" title="Sound">${soundIcon()}</button>
+ <button class="btn sm rv-x" data-act="rv-close" aria-label="Close reveal">Close</button>
+ <div class="reel-wrap">
+  <div class="reel-kicker" id="rvkick">${esc(t.name)} pack</div>
+  <div class="reel-stage" data-spinning="1" data-act="rv-skip" title="Tap to skip"><div class="reel-strip">${slots}</div>
+   <div class="reel-pointer" id="reel-pointer" aria-hidden="true"><i class="nub top"></i><i class="line"></i><i class="nub bot"></i></div>
+  </div>
+ </div>
+ <button class="btn sm rv-skip" data-act="rv-skip" style="margin-top:16px;z-index:3">Skip</button>`;
+  ensureAudio();
+  requestAnimationFrame(()=>requestAnimationFrame(startReel));
 }
-function rvOpen(){
- if(!rv||rv.opened)return;rv.opened=true;const el=$('#reveal'),item=rv.item;
- const pk=el.querySelector('.rv-pack');pk.style.animation='none';pk.classList.add('tear');
- setTimeout(()=>{
-  if(!rv||rv.item!==item)return;
-  pk.remove();
-  const wrap=document.createElement('div');wrap.className='flipwrap';
-  wrap.innerHTML=`<div class="flipper"><div class="face back">${BACK_SVG}</div><div class="face front">${cardHTML(item)}</div></div>`;
-  el.appendChild(wrap);
-  const info=document.createElement('div');info.className='rv-info';info.id='rvinfo';
+function ensureReelMetrics(){
+  if(!rv)return false;
+  if(rv.slotW>0&&rv.stageW>0&&rv.strip)return true;
+  const stage=$('.reel-stage', $('#reveal')), strip=$('.reel-strip', stage);
+  if(!stage||!strip)return false;
+  const slot=stage.querySelector('.reel-slot');if(!slot)return false;
+  const slotW=slot.getBoundingClientRect().width, stageW=stage.getBoundingClientRect().width;
+  if(!(slotW>0&&stageW>0))return false;
+  const offset=(rand()-0.5)*2*slotW*0.18;
+  rv.strip=strip;rv.stage=stage;rv.slotW=slotW;rv.stageW=stageW;rv.offset=offset;
+  rv.startX=reelXFor(1,slotW,stageW,0);
+  rv.endX=reelXFor(rv.winIndex,slotW,stageW,offset);
+  return true;
+}
+function startReel(){
+  if(!rv||rv.landed)return;
+  if(!ensureReelMetrics()){requestAnimationFrame(startReel);return}
+  const {startX,endX,slotW,stageW}=rv;
+  setReelX(startX);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const dur=reduce?550:4400+Math.floor(rand()*1600);
+  rv.t0=performance.now();rv.dur=dur;rv.lastIdx=1;
+  const step=now=>{
+    if(!rv||rv.landed)return;
+    const t=Math.min(1,(now-rv.t0)/rv.dur),x=startX+(endX-startX)*reelEase(t);
+    setReelX(x);
+    const idx=indexUnderPointer(x,slotW,stageW);
+    if(idx!==rv.lastIdx){rv.lastIdx=idx;tickSound();tickVibe()}
+    if(t>=1)reelLand();else rv.raf=requestAnimationFrame(step);
+  };
+  rv.raf=requestAnimationFrame(step);
+}
+function reelLand(){
+  if(!rv||rv.landed)return;
+  ensureReelMetrics();
+  rv.landed=true;stopReelAnim();setReelX(rv.endX);
+  const el=$('#reveal'),win=el.querySelector('.reel-slot[data-win]');
+  if(win)win.classList.add('winner');
+  const stage=$('.reel-stage',el);if(stage)stage.removeAttribute('data-spinning');
+  const skip=$('.rv-skip',el);if(skip)skip.remove();
+  const item=rv.item;
+  const info=document.createElement('div');info.className='rv-info show';info.id='rvinfo';
   info.innerHTML=`<div class="small muted">${esc(item.tierName)} pack</div><div style="font-size:22px;font-weight:800">${esc(item.name)}</div><div><span style="color:${RAR[item.rarity].color};font-weight:800;text-transform:uppercase;letter-spacing:.06em">${RAR[item.rarity].label}</span> · ${esc(gradeLabel(item))} · worth ${coin(item.value)}</div>`;
-  el.appendChild(info);
-  const act=document.createElement('div');act.className='rv-actions';act.id='rvact';
+  const act=document.createElement('div');act.className='rv-actions show';act.id='rvact';
   act.innerHTML=`<button class="btn gold" data-act="rv-sell">Sell back ${coin(sellPrice(item))}</button><button class="btn primary" data-act="rv-ship">Request shipping</button><button class="btn" data-act="rv-hold">Hold ${fmt(S.settings.holdHours)}h</button>`;
-  el.appendChild(act);
-  setTimeout(()=>wrap.classList.add('flipped'),450);
-  setTimeout(()=>{
-   if(!rv||rv.item!==item)return;info.classList.add('show');act.classList.add('show');
-   if(['legendary','epic','rare'].includes(item.rarity))el.classList.add('hit');
-   if(item.rarity==='legendary')confetti(190);else if(item.rarity==='epic')confetti(90);
-  },1450);
- },650);
+  el.appendChild(info);el.appendChild(act);
+  if(['legendary','epic','rare'].includes(item.rarity))el.classList.add('hit');
+  if(item.rarity==='legendary')confetti(190);else if(item.rarity==='epic')confetti(90);
 }
+function rvSkip(){if(!rv||rv.landed)return;reelLand()}
 function rvResolved(html){
- const act=$('#rvact');if(!act||!rv)return;rv.resolved=true;
- act.className='rv-actions show';act.style.gridTemplateColumns='1fr';
- act.innerHTML=`<div class="panel rv-result" style="text-align:center">${html}</div><div class="row" style="justify-content:center"><button class="btn gold" data-act="rv-again">Open another ${esc(rv.item.tierName)}</button><button class="btn" data-act="rv-close">Done</button></div>`;
+  const act=$('#rvact');if(!act||!rv)return;rv.resolved=true;
+  act.className='rv-actions show';act.style.gridTemplateColumns='1fr';
+  act.innerHTML=`<div class="panel rv-result" style="text-align:center">${html}</div><div class="row" style="justify-content:center"><button class="btn gold" data-act="rv-again">Open another ${esc(rv.item.tierName)}</button><button class="btn" data-act="rv-close">Done</button></div>`;
 }
 function closeReveal(silent){
- const el=$('#reveal');const was=rv;
- el.className='';el.innerHTML='';rv=null;stopConfetti();
- if(!silent&&was&&was.opened&&!was.resolved)toast('Card is on hold for '+fmt(S.settings.holdHours)+'h. Find it in My cards.');
- render();
+  const el=$('#reveal');const was=rv;
+  stopReelAnim();el.className='';el.innerHTML='';rv=null;stopConfetti();
+  if(!silent&&was&&was.opened&&!was.resolved)toast('Card is on hold for '+fmt(S.settings.holdHours)+'h. Find it in My cards.');
+  render();
 }
 let _cf=null;
 function confetti(n){
- if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
- const cv=$('#confetti'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
- cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
- const cols=['#fbbf24','#c084fc','#22d3ee','#4ade80','#f87171','#ffffff'];
- const ps=Array.from({length:n},()=>({x:innerWidth/2,y:innerHeight*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,s:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[(Math.random()*cols.length)|0]}));
- const t0=performance.now();stopConfetti();
- (function f(t){
-  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
-  const age=t-t0;
-  for(const p of ps){p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.vx*=.992;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-age/2800);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);ctx.restore()}
-  if(age<2800)_cf=requestAnimationFrame(f);else ctx.clearRect(0,0,innerWidth,innerHeight);
- })(t0);
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cv=$('#confetti'),ctx=cv.getContext('2d'),dpr=window.devicePixelRatio||1;
+  cv.width=innerWidth*dpr;cv.height=innerHeight*dpr;
+  const cols=['#fbbf24','#c084fc','#22d3ee','#4ade80','#f87171','#ffffff'];
+  const ps=Array.from({length:n},()=>({x:innerWidth/2,y:innerHeight*.42,vx:(Math.random()-.5)*14,vy:-Math.random()*13-3,s:4+Math.random()*6,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:cols[(Math.random()*cols.length)|0]}));
+  const t0=performance.now();stopConfetti();
+  (function f(t){
+    ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,innerWidth,innerHeight);
+    const age=t-t0;
+    for(const p of ps){p.vy+=.28;p.x+=p.vx;p.y+=p.vy;p.vx*=.992;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.globalAlpha=Math.max(0,1-age/2800);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);ctx.restore()}
+    if(age<2800)_cf=requestAnimationFrame(f);else ctx.clearRect(0,0,innerWidth,innerHeight);
+  })(t0);
 }
 function stopConfetti(){if(_cf)cancelAnimationFrame(_cf);_cf=null;const cv=$('#confetti');cv.getContext('2d').clearRect(0,0,cv.width,cv.height)}
 
@@ -678,8 +791,15 @@ const handlers={
   try{const item=await Backend.purchasePack(d.id);if(m)m.remove();render();showReveal(item)}
   catch(e){toast(e.message,true)}finally{busy=false}
  },
- 'rv-open'(){rvOpen()},
+ 'rv-open'(){rvSkip()},
+ 'rv-skip'(){rvSkip()},
  'rv-close'(){closeReveal()},
+ 'sound-toggle'(d,b){
+  const on=soundOn();localStorage.setItem(SOUND_KEY,on?'0':'1');
+  if(!on)ensureAudio();
+  if(b){b.innerHTML=soundIcon();b.setAttribute('aria-label',soundOn()?'Mute sounds':'Unmute sounds')}
+ },
+
  async 'rv-sell'(){
   try{const amt=await Backend.sellBack(rv.item.uid);rvResolved(`<b>Sold back for ${coin(amt)}</b><div class="small muted">Credited to your demo balance.</div>`);renderNav()}catch(e){toast(e.message,true)}
  },

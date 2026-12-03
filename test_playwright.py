@@ -34,16 +34,29 @@ def state(page): return page.evaluate("JSON.parse(localStorage.getItem('ripvault
 
 def balance(page): return state(page)["balance"]
 
+def card_under_pointer(page):
+    return page.evaluate("""()=>{
+      const stage=document.querySelector('.reel-stage');
+      if(!stage)return null;
+      const r=stage.getBoundingClientRect();
+      const el=document.elementFromPoint(r.left+r.width/2, r.top+r.height/2);
+      const slot=el&&el.closest('.reel-slot');
+      return slot?slot.getAttribute('data-card-id'):null;
+    }""")
+
+def skip_reveal(page):
+    page.wait_for_selector("[data-act=rv-skip]", timeout=5000)
+    page.click("button.rv-skip", force=True)
+    page.wait_for_selector("#rvact.show", timeout=4000)
+
 def reveal(page, hold_check=None):
-    page.click("[data-act=rv-open]", force=True)
-    page.wait_for_selector("#rvact.show", timeout=8000)
+    skip_reveal(page)
 
 def buy(page, tier_name):
-    page.click("nav.desk a[href='#/shop'], nav.bottom a[href='#/shop']", strict=False) if False else None
     page.evaluate("location.hash='#/shop'")
     page.click(f"[data-tier]:has(h3:text-is('{tier_name}')) [data-act=open-tier]")
     page.click("[data-act=buy]")
-    page.wait_for_selector("[data-act=rv-open]")
+    page.wait_for_selector(".reel-stage", timeout=5000)
 
 def run(p, label, ctx_kwargs, mobile):
     print(f"\n=== {label} ===")
@@ -88,16 +101,29 @@ def run(p, label, ctx_kwargs, mobile):
     page.screenshot(path=str(SHOTS / f"{label}-2-odds.png"))
     page.click(".modal [data-act=close]")
 
-    # --- buy + reveal + sell back
+    # --- buy + full reel spin + sell back
     b0 = balance(page)
     page.click("[data-tier]:has(h3:text-is('Spark')) [data-act=open-tier]")
     page.click("[data-act=buy]")
-    page.wait_for_selector("[data-act=rv-open]")
+    page.wait_for_selector(".reel-stage[data-spinning]")
     check(f"{label}: pack price deducted", abs(balance(page) - (b0 - 5)) < 1e-9)
-    page.screenshot(path=str(SHOTS / f"{label}-3-pack.png"))
-    reveal(page)
+    nslots = page.evaluate("document.querySelectorAll('.reel-slot').length")
+    check(f"{label}: reel has 40–60 cards", 40 <= nslots <= 60, str(nslots))
+    if label == "iphone":
+        page.wait_for_timeout(1200)
+        page.screenshot(path=str(SHOTS / "iphone-reel-spin.png"))
+        page.screenshot(path=str(SHOTS / f"{label}-3-pack.png"))
+    else:
+        page.screenshot(path=str(SHOTS / f"{label}-3-pack.png"))
+    page.wait_for_selector("#rvact.show", timeout=10000)
     item = state(page)["inv"][0]
-    check(f"{label}: card revealed and held", page.is_visible(".flipwrap.flipped .tcard") and item["status"] == "held")
+    pulled = page.evaluate("rv && rv.item && rv.item.cardId")
+    under = card_under_pointer(page)
+    winner = page.evaluate("document.querySelector('.reel-slot.winner') && document.querySelector('.reel-slot.winner').getAttribute('data-card-id')")
+    check(f"{label}: reel lands on the drawn card", pulled == item["cardId"] and under == item["cardId"] and winner == item["cardId"], f"inv={item['cardId']} rv={pulled} pointer={under} winner={winner}")
+    check(f"{label}: card revealed and held", page.is_visible(".reel-slot.winner .tcard") and item["status"] == "held")
+    if label == "iphone":
+        page.screenshot(path=str(SHOTS / "iphone-reel-landed.png"))
     page.screenshot(path=str(SHOTS / f"{label}-4-reveal.png"))
     page.click("[data-act=rv-sell]")
     page.wait_for_selector(".rv-result")
@@ -187,7 +213,7 @@ def run(p, label, ctx_kwargs, mobile):
     # buy Test Vault -> guaranteed legendary, confetti, stock drops to 0
     page.evaluate("location.hash='#/shop'")
     page.click("[data-tier]:has(h3:text-is('Test Vault')) [data-act=open-tier]"); page.click("[data-act=buy]")
-    page.click("[data-act=rv-open]", force=True); page.wait_for_selector("#rvact.show", timeout=8000)
+    skip_reveal(page)
     time.sleep(0.4)
     got = state(page)["inv"][0]
     check(f"{label}: weighted draw gave the (≈100%) legendary", got["name"] == "Void Empress" and got["rarity"] == "legendary")
@@ -231,6 +257,29 @@ def run(p, label, ctx_kwargs, mobile):
     page.wait_for_selector(".toast.err")
     check(f"{label}: bad import rejected, data intact", len(state(page)["cards"]) == len(exported["cards"]))
     path.unlink(); bad.unlink()
+
+    # --- skip jumps straight to the landed card
+    page.evaluate("if(window.rv){document.querySelector('[data-act=rv-close]')?.click()}")
+    t0 = time.time()
+    buy(page, "Pebble")
+    skip_reveal(page)
+    elapsed = time.time() - t0
+    item = state(page)["inv"][0]
+    under = card_under_pointer(page)
+    check(f"{label}: skip lands on the drawn card quickly", under == item["cardId"] and page.is_visible("#rvact.show") and elapsed < 3, f"under={under} id={item['cardId']} t={elapsed:.2f}")
+    page.click("[data-act=rv-close]")
+
+    # --- reduced motion: short reel, still lands on the drawn card
+    page.emulate_media(reduced_motion="reduce")
+    t0 = time.time()
+    buy(page, "Pebble")
+    page.wait_for_selector("#rvact.show", timeout=2500)
+    elapsed = time.time() - t0
+    item = state(page)["inv"][0]
+    under = card_under_pointer(page)
+    check(f"{label}: reduced-motion lands on the drawn card quickly", under == item["cardId"] and elapsed < 2.5, f"under={under} id={item['cardId']} t={elapsed:.2f}")
+    page.click("[data-act=rv-close]")
+    page.emulate_media(reduced_motion="no-preference")
 
     # --- layout sanity (no horizontal overflow)
     for r in ("shop", "cards", "live", "wallet", "admin"):

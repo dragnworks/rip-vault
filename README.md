@@ -9,7 +9,7 @@ It is one file (`index.html`) plus this README. It works on iPhone Safari and on
 ## What it does
 
 1. **Pack tiers** — seven packs (1, 5, 25, 100, 250, 500 and 1,000 demo coins). Every pack shows its **posted odds**, **expected value** and rarity breakdown *before* you buy.
-2. **Open a pack** — a card is drawn at random using weighted odds (`crypto.getRandomValues`). A reveal animation plays: tear the pack, card flip, rarity glow, and confetti for Epic and Legendary pulls.
+2. **Open a pack** — a card is drawn at random using weighted odds (`crypto.getRandomValues`). A slot-machine reel then spins a strip of cards and eases to a stop on the one you pulled, with a rarity glow and confetti for Epic and Legendary hits. Tap **Skip** (or the reel) to jump to the result. A mute button in the corner turns the tick sounds off. If your phone is set to reduce motion, the spin is a short slide instead.
 3. **Then choose:** **Sell back** (default 80% of the card's market value), **Request shipping** (address form, status *Requested* → *Shipped*), or **Hold** (72 hours, then it **auto sells back** the next time the page loads or while it is open).
 4. **My cards** — what you are holding (with live countdown), shipments, and what you sold back.
 5. **Wallet** — balance, transaction history, and a **simulated** "Add demo coins" and "Withdraw". Nothing is charged and nothing is paid out.
