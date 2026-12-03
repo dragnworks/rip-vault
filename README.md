@@ -9,7 +9,7 @@ It is one file (`index.html`) plus this README. It works on iPhone Safari and on
 ## What it does
 
 1. **Pack tiers** — seven packs (1, 5, 25, 100, 250, 500 and 1,000 demo coins). Every pack shows its **posted odds**, **expected value** and rarity breakdown *before* you buy.
-2. **Open a pack** — a card is drawn at random using weighted odds (`crypto.getRandomValues`). A slot-machine reel then spins a strip of cards and eases to a stop on the one you pulled, with a rarity glow and confetti for Epic and Legendary hits. Tap **Skip** (or the reel) to jump to the result. A mute button in the corner turns the tick sounds off. If your phone is set to reduce motion, the spin is a short slide instead.
+2. **Open a pack** — a card is drawn at random using weighted odds (`crypto.getRandomValues`). A slot-machine reel then spins a strip of cards and eases to a stop on the one you pulled, with a rarity glow, confetti, and a comic “AWEDAMN!” starburst for Epic and Legendary hits. The card’s border is white, green, or gold based on its market value against what you paid for the pack (gold at 2× by default; you can change that multiple in Admin → Settings). Tap **Skip** (or the reel) to jump to the result. A mute button in the corner turns the tick sounds off. If your phone is set to reduce motion, the spin is a short slide instead.
 3. **Then choose:** **Sell back** (default 80% of the card's market value), **Request shipping** (address form, status *Requested* → *Shipped*), or **Hold** (72 hours, then it **auto sells back** the next time the page loads or while it is open).
 4. **My cards** — what you are holding (with live countdown), shipments, and what you sold back.
 5. **Wallet** — balance, transaction history, and a **simulated** "Add demo coins" and "Withdraw". Nothing is charged and nothing is paid out.
@@ -39,7 +39,7 @@ Open the **Admin** tab. The default PIN is **`1234`** (change it under *Settings
 | **Cards** | Add, edit, delete cards: name, grader, grade, rarity, market value, **quantity in stock**, and an optional **photo** of your own card (shrunk and saved inside the browser). |
 | **Pack tiers** | Create or edit packs: name, price, which cards are in the pool, and each card's **weight**. Weights are relative — odds = a card's weight ÷ the total weight of cards *in stock*. A live panel shows **expected value, RTP and house edge** as you type. |
 | **Shipments** | See shipping requests with the address, then **Mark shipped** (optional tracking number). |
-| **Settings** | Sell-back % (default 80), hold hours (default 72), whether sold-back cards return to stock (default yes), the PIN, and *Reset to demo seed*. |
+| **Settings** | Sell-back % (default 80), hold hours (default 72), the big-win gold-border multiple (default 2× pack price), whether sold-back cards return to stock (default yes), the PIN, and *Reset to demo seed*. |
 | **Export / import** | Download everything as one JSON file, or load one back (it replaces what's on that device). Bad files are rejected. |
 
 Things worth knowing:

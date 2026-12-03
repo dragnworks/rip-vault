@@ -122,6 +122,7 @@ def run(p, label, ctx_kwargs, mobile):
     winner = page.evaluate("document.querySelector('.reel-slot.winner') && document.querySelector('.reel-slot.winner').getAttribute('data-card-id')")
     check(f"{label}: reel lands on the drawn card", pulled == item["cardId"] and under == item["cardId"] and winner == item["cardId"], f"inv={item['cardId']} rv={pulled} pointer={under} winner={winner}")
     check(f"{label}: card revealed and held", page.is_visible(".reel-slot.winner .tcard") and item["status"] == "held")
+    check(f"{label}: AWEDAMN! does not appear for a common-tier pull", item["rarity"] not in ("epic","legendary") and page.locator("#awedamn").count()==0, item["rarity"])
     if label == "iphone":
         page.screenshot(path=str(SHOTS / "iphone-reel-landed.png"))
     page.screenshot(path=str(SHOTS / f"{label}-4-reveal.png"))
@@ -214,13 +215,22 @@ def run(p, label, ctx_kwargs, mobile):
     page.evaluate("location.hash='#/shop'")
     page.click("[data-tier]:has(h3:text-is('Test Vault')) [data-act=open-tier]"); page.click("[data-act=buy]")
     skip_reveal(page)
-    time.sleep(0.4)
+    page.wait_for_selector("#awedamn", timeout=2000)
     got = state(page)["inv"][0]
     check(f"{label}: weighted draw gave the (≈100%) legendary", got["name"] == "Void Empress" and got["rarity"] == "legendary")
+    check(f"{label}: AWEDAMN! appears for a legendary Skip", page.is_visible("#awedamn") and "AWEDAMN!" in page.inner_text("#awedamn") and "awedamn-legendary" in (page.get_attribute("#awedamn","class") or ""))
+    if label == "iphone":
+        page.evaluate("document.querySelectorAll('#toast .toast').forEach(t=>t.remove())")
+        page.wait_for_timeout(280)
+        page.screenshot(path=str(SHOTS / "iphone-awedamn.png"))
+    page.wait_for_timeout(200)
     nonblank = page.evaluate("""()=>{const c=document.getElementById('confetti');const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;return n}""")
     check(f"{label}: confetti drawn for legendary", nonblank > 200, str(nonblank))
     check(f"{label}: stock decremented on pull", page.evaluate("S.cards.find(c=>c.name==='Void Empress').qty") == 0)
     page.screenshot(path=str(SHOTS / f"{label}-7-legendary.png"))
+    page.wait_for_selector("#awedamn", state="detached", timeout=4500)
+    check(f"{label}: AWEDAMN! removes itself", page.locator("#awedamn").count()==0)
+    # buttons must be clickable after the burst fades (pointer-events)
     page.click("[data-act=rv-hold]"); page.click("[data-act=rv-close]")
     # sold-out behaviour: Void Empress stock is now 0 -> pack unbuyable
     page.evaluate("render()")
@@ -237,14 +247,51 @@ def run(p, label, ctx_kwargs, mobile):
     page.fill("input[name=sellbackPct]", "50"); page.click("form[data-form=settings] button.primary")
     check(f"{label}: admin changes sell-back %", state(page)["settings"]["sellbackPct"] == 50)
     page.fill("input[name=sellbackPct]", "80"); page.click("form[data-form=settings] button.primary")
+    check(f"{label}: default big-win multiple is 2", abs(state(page)["settings"].get("bigWinMult", 2) - 2) < 1e-9)
+    page.fill("input[name=bigWinMult]", "2"); page.click("form[data-form=settings] button.primary")
+
+    # --- value borders: loss (white), small win (green), big win (gold) vs pack price
+    page.evaluate("""()=>{
+      const rows=[['Border Loss',10,'Pebble Finch'],['Border Gain',20,'Lumen Moth'],['Border Hit',50,'Ember Drake']];
+      rows.forEach(([name,price,cn])=>{
+        const c=S.cards.find(x=>x.name===cn); if(c.qty<1)c.qty=2;
+        S.tiers=S.tiers.filter(t=>t.name!==name);
+        S.tiers.push({id:'t_b_'+name.replace(/\s/g,'_'),name,price,hue:40,pool:[{cardId:c.id,weight:1}]});
+      });
+      if(S.balance<200){S.balance=round2(S.balance+200);save()}else save();
+    }""")
+    cases=[("Border Loss","loss","Pebble Finch",10),("Border Gain","win","Lumen Moth",20),("Border Hit","big","Ember Drake",50)]
+    for pack,tier,cname,price in cases:
+        page.evaluate("location.hash='#/shop'")
+        page.click(f"[data-tier]:has(h3:text-is('{pack}')) [data-act=open-tier]"); page.click("[data-act=buy]")
+        skip_reveal(page)
+        got=state(page)["inv"][0]
+        landed=page.evaluate("document.querySelector('.reel-slot.winner .tcard') && document.querySelector('.reel-slot.winner .tcard').getAttribute('data-value-tier')")
+        kind=page.evaluate("valueKind(S.inv[0])")
+        check(f"{label}: landed {pack} border is {tier}", got["name"]==cname and got["price"]==price and landed==tier==kind, f"name={got.get('name')} price={got.get('price')} val={got.get('value')} tier={landed} kind={kind}")
+        page.click("[data-act=rv-hold]"); page.click("[data-act=rv-close]")
+    page.evaluate("location.hash='#/cards'"); page.click("[data-tab=held]")
+    for pack,tier,cname,price in cases:
+        sel=f".invitem:has(.tc-name:text-is('{cname}')) .tcard"
+        check(f"{label}: My Cards {cname} border is {tier}", page.locator(sel).get_attribute("data-value-tier")==tier)
+    # threshold is adjustable: Ember Drake 220 / pack 50 is 4.4×, so 5× makes it a small win
+    page.evaluate("location.hash='#/admin'"); page.click("[data-act=admin-tab][data-tab=settings]")
+    page.fill("input[name=bigWinMult]", "5"); page.click("form[data-form=settings] button.primary")
+    page.evaluate("location.hash='#/cards'"); page.click("[data-tab=held]")
+    check(f"{label}: raising the big-win multiple to 5× turns the 4.4× hit green", page.locator(".invitem:has(.tc-name:text-is('Ember Drake')) .tcard").get_attribute("data-value-tier")=="win")
+    page.evaluate("location.hash='#/admin'"); page.click("[data-act=admin-tab][data-tab=settings]")
+    page.fill("input[name=bigWinMult]", "2"); page.click("form[data-form=settings] button.primary")
+    page.evaluate("location.hash='#/cards'"); page.click("[data-tab=held]")
+    check(f"{label}: restoring 2× returns the gold big-win border", page.locator(".invitem:has(.tc-name:text-is('Ember Drake')) .tcard").get_attribute("data-value-tier")=="big")
 
     # --- export / import
+    page.evaluate("location.hash='#/admin'")
     page.click("[data-act=admin-tab][data-tab=data]")
     with page.expect_download() as dl:
         page.click("[data-act=export]")
     path = ROOT / f"_export_{label}.json"; dl.value.save_as(str(path))
     exported = json.loads(path.read_text())
-    check(f"{label}: export has cards/tiers/inv", len(exported["cards"]) >= 42 and len(exported["tiers"]) == 8 and exported["inv"])
+    check(f"{label}: export has cards/tiers/inv", len(exported["cards"]) >= 42 and len(exported["tiers"]) >= 8 and exported["inv"])
     page.click("[data-act=admin-tab][data-tab=settings]"); page.click("[data-act=reset]"); page.click("[data-c='1']")
     check(f"{label}: reset restores demo seed", len(state(page)["cards"]) == 41 and balance(page) == 100)
     page.click("[data-act=admin-tab][data-tab=data]")
@@ -267,6 +314,15 @@ def run(p, label, ctx_kwargs, mobile):
     item = state(page)["inv"][0]
     under = card_under_pointer(page)
     check(f"{label}: skip lands on the drawn card quickly", under == item["cardId"] and page.is_visible("#rvact.show") and elapsed < 3, f"under={under} id={item['cardId']} t={elapsed:.2f}")
+    check(f"{label}: AWEDAMN! does not appear on a Pebble skip", item["rarity"] not in ("epic","legendary") and page.locator("#awedamn").count()==0, item["rarity"])
+    # Epic path (synthetic show, same helper the real land uses) + tap-to-dismiss
+    page.evaluate("showAwedamn('epic')")
+    page.wait_for_selector("#awedamn.awedamn-epic")
+    check(f"{label}: AWEDAMN! appears for epic", "AWEDAMN!" in page.inner_text("#awedamn") and "awedamn-epic" in (page.get_attribute("#awedamn","class") or ""))
+    page.click("#awedamn", force=True)
+    page.wait_for_selector("#awedamn", state="detached", timeout=2000)
+    check(f"{label}: tapping AWEDAMN! dismisses it early", page.locator("#awedamn").count()==0)
+    page.click("[data-act=rv-hold]")  # buttons still work
     page.click("[data-act=rv-close]")
 
     # --- reduced motion: short reel, still lands on the drawn card
